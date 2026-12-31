@@ -366,10 +366,10 @@ function multiHtml(up){
   return '<div class="mb"><h4>'+title+' · odd justa '+odd(arr).toFixed(2)+' · '+prob(arr)+'%</h4>'
    +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.t)+'</b></span><span class="ve">'+s.p+'%</span></div>'}).join("")+'</div>';
  };
- var html='<div class="tod"><h3>🎲 Múltiplas do dia</h3>'+block("🛡️ Segura ("+safe.length+" seleções)",safe);
- if(risk.length>safe.length)html+=block("🚀 De risco ("+risk.length+" seleções)",risk);
- html+='<div class="vn">Vitórias de favoritos, ambas marcam e mais de 2.5 golos. Uma seleção por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div></div>';
- return html;
+ var body=block("🛡️ Segura ("+safe.length+" seleções)",safe);
+ if(risk.length>safe.length)body+=block("🚀 De risco ("+risk.length+" seleções)",risk);
+ body+='<div class="vn">Vitórias de favoritos, ambas marcam e mais de 2.5 golos. Uma seleção por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div>';
+ return '<div class="tod"><details class="det" style="margin:0"><summary style="font-size:17px;font-weight:800">🎲 Múltiplas do dia · segura '+odd(safe).toFixed(2)+(risk.length>safe.length?' · risco '+odd(risk).toFixed(2):"")+'</summary>'+body+"</details></div>";
 }
 
 function posOf(n){
