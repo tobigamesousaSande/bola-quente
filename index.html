@@ -113,6 +113,7 @@ nav{background:rgba(5,8,7,.94)}
 nav button span{font-size:23px}
 .chips button{font-size:14px;padding:11px 17px}
 h2{font-size:13px}
+.cri{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 </style>
 </head>
 <body>
@@ -136,7 +137,7 @@ function ago(d){var m=(Date.now()-new Date(d))/6e4;if(m<60)return"há "+Math.max
 function dayLabel(u){var d=new Date(u),t=new Date(),k=function(x){return x.toDateString()},o=function(n){var y=new Date();y.setDate(y.getDate()+n);return k(y)};
  if(k(d)===k(t))return"Hoje";if(k(d)===o(-1))return"Ontem";if(k(d)===o(1))return"Amanhã";return d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})}
 function crest(n){var h=0,i;for(i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return'<span class="cr" style="--h:'+h+'">'+esc(n.replace(/[^A-Za-zÀ-ÿ ]/g,"").trim().slice(0,3).toUpperCase())+'</span>'}
-function team(n){return'<div class="tm">'+crest(n)+'<span class="n">'+esc(n)+'</span></div>'}
+function team(n,c){return'<div class="tm">'+(c?'<img class="cri" src="'+esc(c)+'" alt="" loading="lazy" onerror="this.outerHTML=crest(\''+esc(n)+'\')">':crest(n))+'<span class="n">'+esc(n)+'</span></div>'}
 function ic(u){try{var h=new URL(u).hostname;return'<img class="ic" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+esc(h)+'&sz=64" onerror="this.style.visibility=\'hidden\'">'}catch(e){return'<span class="ic"></span>'}}
 function isLive(m){return m.status==="IN_PLAY"||m.status==="PAUSED"}
 function lname(c){return c==="Primeira Liga"?"Liga Portugal":c==="Primera Division"?"La Liga":c==="UEFA Champions League"?"Champions League":c}
@@ -162,12 +163,12 @@ function card(m,withTip){var live=isLive(m),fin=m.status==="FINISHED",mid;
   extra='<div class="bar"><i class="b1" style="width:'+p[0]+'%"></i><i class="bx" style="width:'+p[1]+'%"></i><i class="b2" style="width:'+p[2]+'%"></i></div><div class="pl"><span>1 · '+Math.round(p[0])+'%</span><span>X · '+Math.round(p[1])+'%</span><span>2 · '+Math.round(p[2])+'%</span></div>';
   if(m.xg)extra+='<div class="xg">Golos esperados: '+m.xg[0].toFixed(1)+' – '+m.xg[1].toFixed(1)+'</div>';
   if(m.tips)extra+='<div class="tps">'+m.tips.map(function(t){return'<div class="tp" style="--p:'+t.p+'%"><b>'+esc(t.k)+'</b><span>'+esc(t.t)+'</span><span class="pc">'+t.p+'%</span></div>'}).join("")+'</div>'}
- return'<div class="m'+(live?" hot":"")+(isFav(m)?" fv":"")+'"><div class="lg">'+(isFav(m)?"⭐ ":"")+esc(m.l)+'</div><div class="g">'+team(m.home)+mid+team(m.away)+'</div>'+extra+'<div class="act"><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div></div>'}
+ return'<div class="m'+(live?" hot":"")+(isFav(m)?" fv":"")+'"><div class="lg">'+(isFav(m)?"⭐ ":"")+esc(m.l)+'</div><div class="g">'+team(m.home,m.hc)+mid+team(m.away,m.ac)+'</div>'+extra+'<div class="act"><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div></div>'}
 function renderJ(){
- var base=M.filter(function(m){return m.status==="FINISHED"||isLive(m)}),c=cur(base,fJ);
+ var base=M,c=cur(base,fJ);
  $("chipsJ").innerHTML=chipsHtml(base,c);
- var l=flt(base,c),now=l.filter(isLive),fin=l.filter(function(m){return m.status==="FINISHED"}).sort(function(a,b){return a.utc<b.utc?1:-1});
- $("resL").innerHTML=(now.length?"<h2>Agora</h2>"+now.map(function(m){return card(m,false)}).join(""):"")+(fin.length?group(fin,function(m){return card(m,false)}):(now.length?"":'<div class="em">Sem resultados recentes.</div>'))}
+ var l=flt(base,c),now=l.filter(isLive),fin=l.filter(function(m){return m.status==="FINISHED"}).sort(function(a,b){return a.utc<b.utc?1:-1}),up=l.filter(function(m){return m.status!=="FINISHED"&&!isLive(m)}).sort(function(a,b){return a.utc<b.utc?-1:1});
+ $("resL").innerHTML=(now.length?"<h2>🔴 Agora</h2>"+now.map(function(m){return card(m,false)}).join(""):"")+(up.length?"<h2>A seguir</h2>"+group(up,function(m){return card(m,false)}):"")+(fin.length?"<h2>Resultados</h2>"+group(fin,function(m){return card(m,false)}):(now.length||up.length?"":'<div class="em">Sem jogos.</div>'))}
 function renderD(){
  var base=M.filter(function(m){return m.status!=="FINISHED"&&!isLive(m)}),c=cur(base,fD);
  $("chipsD").innerHTML=chipsHtml(base,c);
@@ -252,7 +253,7 @@ $("inst").onclick=function(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}el
         if (m.h2h) extra += '<div class="xg">Último confronto: ' + esc(m.h2h) + "</div>";
         if (m.tips) extra += '<div class="tps">' + m.tips.map(function (t) { return '<div class="tp" style="--p:' + t.p + '%"><b>' + esc(t.k) + "</b><span>" + esc(t.t) + '</span><span class="pc">' + t.p + "%</span></div>"; }).join("") + "</div>";
       }
-      return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home) + mid + team(m.away) + "</div>" + extra + '<div class="act"><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div></div>';
+      return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home,m.hc) + mid + team(m.away,m.ac) + "</div>" + extra + '<div class="act"><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div></div>';
     };
     window.renderD = function () {
       var base = M.filter(function (m) { return m.status !== "FINISHED" && !isLive(m); }), c = cur(base, fD);
