@@ -167,8 +167,8 @@ function card(m,withTip){var live=isLive(m),fin=m.status==="FINISHED",mid;
  var p=m.prob,extra="";
  if(withTip&&p&&!live){
   extra='<div class="bar"><i class="b1" style="width:'+p[0]+'%"></i><i class="bx" style="width:'+p[1]+'%"></i><i class="b2" style="width:'+p[2]+'%"></i></div><div class="pl"><span>1 · '+Math.round(p[0])+'%</span><span>X · '+Math.round(p[1])+'%</span><span>2 · '+Math.round(p[2])+'%</span></div>';
-  if(m.xg)extra+='<div class="xg">Golos esperados: '+m.xg[0].toFixed(1)+' – '+m.xg[1].toFixed(1)+'</div>';
-  if(m.odds)extra+='<div class="xg">Odds mercado: '+m.odds.map(function(x){return x?x.toFixed(2):'-'}).join(' · ')+(m.edge?' · Vantagem modelo: '+m.edge.map(function(x){return (x>0?'+':'')+x+'%'}).join(' / '):'')+'</div>';
+  if(m.xg)extra+='<div class="xg">xG '+m.xg[0].toFixed(1)+' – '+m.xg[1].toFixed(1)+(m.odds?' · Mercado '+m.odds.map(function(x){return x?x.toFixed(2):'-'}).join('/')+(m.edge&&m.edge[0]>=5?' · <b style="color:#ffa028">valor no 1 (+'+m.edge[0]+'%)</b>':m.edge&&m.edge[2]>=5?' · <b style="color:#ffa028">valor no 2 (+'+m.edge[2]+'%)</b>':''):'')+'</div>';
+  
   extra+='<details class="det"><summary>📊 Mercados e odds justas</summary>'+resHtml(m)+goalsHtml(m)+bttsHtml(m)+'</details>';
   if(m.tips)extra+='<div class="tps">'+m.tips.filter(function(t){return false}).map(function(t){return'<div class="tp" style="--p:'+t.p+'%"><b>'+esc(t.k)+'</b><span>'+esc(t.t)+'</span><span class="pc">'+t.p+'%</span></div>'}).join("")+'</div>'}
  return'<div class="m'+(live?" hot":"")+(isFav(m)?" fv":"")+'"><div class="lg">'+(isFav(m)?"⭐ ":"")+esc(m.l)+'</div><div class="g">'+team(m.home,m.hc)+mid+team(m.away,m.ac)+'</div>'+extra+'<div class="act"><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div></div>'}
@@ -327,8 +327,8 @@ function resHtml(m){
       var p = m.prob, extra = "";
       if (withTip && p && !live) {
         extra = '<div class="bar"><i class="b1" style="width:' + p[0] + '%"></i><i class="bx" style="width:' + p[1] + '%"></i><i class="b2" style="width:' + p[2] + '%"></i></div><div class="pl"><span>1 · ' + Math.round(p[0]) + "%</span><span>X · " + Math.round(p[1]) + "%</span><span>2 · " + Math.round(p[2]) + "%</span></div>";
-        if (m.xg) extra += '<div class="xg">Golos esperados: ' + m.xg[0].toFixed(1) + " – " + m.xg[1].toFixed(1) + "</div>";
-        if (m.odds) extra += '<div class="xg">Odds mercado: ' + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join(" · ") + (m.edge ? " · Vantagem modelo: " + m.edge.map(function (x) { return (x > 0 ? "+" : "") + x + "%"; }).join(" / ") : "") + "</div>";
+        if (m.xg) extra += '<div class="xg">xG ' + m.xg[0].toFixed(1) + " – " + m.xg[1].toFixed(1) + (m.odds ? " · Mercado " + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join("/") + (m.edge && m.edge[0] >= 5 ? ' · <b style="color:#ffa028">valor no 1 (+' + m.edge[0] + "%)</b>" : m.edge && m.edge[2] >= 5 ? ' · <b style="color:#ffa028">valor no 2 (+' + m.edge[2] + "%)</b>" : "") : "") + "</div>";
+
         if (m.fh || m.fa) extra += '<div class="xg fm">' + esc(m.home) + " " + fm(m.fh) + " · " + esc(m.away) + " " + fm(m.fa) + "</div>";
         if (m.h2h) extra += '<div class="xg">Último confronto: ' + esc(m.h2h) + "</div>";
         extra += '<details class="det"><summary>📊 Mercados e odds justas</summary>' + resHtml(m) + goalsHtml(m) + bttsHtml(m) + '</details>';
