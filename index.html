@@ -333,33 +333,39 @@ document.addEventListener("toggle",function(e){
 function multiHtml(up){
  var sels=[];
  up.forEach(function(m){
-  if(!m.tips)return;
-  m.tips.forEach(function(x){
-   if(x.p>=58)sels.push({m:m,x:x,fair:100/x.p});
+  if(!m.prob)return;
+  var p=m.prob;
+  // vitoria do favorito forte
+  if(p[0]>=58)sels.push({m:m,t:"Vitória do "+m.home,p:Math.round(p[0]),fair:100/p[0],kind:"res"});
+  if(p[2]>=58)sels.push({m:m,t:"Vitória do "+m.away,p:Math.round(p[2]),fair:100/p[2],kind:"res"});
+  // ambas marcam
+  if(m.btts!=null&&m.btts>=58)sels.push({m:m,t:"Ambas marcam: Sim",p:m.btts,fair:100/m.btts,kind:"btts"});
+  // mais de 2.5
+  if(m.goals&&m.goals.o25>=58)sels.push({m:m,t:"Mais de 2.5 golos",p:m.goals.o25,fair:100/m.goals.o25,kind:"goals"});
+ });
+ sels.sort(function(a,b){return b.p-a.p});
+ var pick=function(arr,used,max,minP){
+  sels.forEach(function(s){
+   if(arr.length>=max||used[s.m.id]||s.p<minP)return;
+   arr.push(s);used[s.m.id]=1;
   });
- });
- sels.sort(function(a,b){return b.x.p-a.x.p});
+ };
  var used={},safe=[];
- sels.forEach(function(s){
-  if(safe.length>=4||used[s.m.id])return;
-  if(s.x.p>=62){safe.push(s);used[s.m.id]=1}
- });
+ pick(safe,used,4,62);
+ if(safe.length<3){safe=[];used={};pick(safe,used,4,58)}
  if(safe.length<3)return"";
  var risk=safe.slice(),used2={};
  risk.forEach(function(s){used2[s.m.id]=1});
- sels.forEach(function(s){
-  if(risk.length>=7||used2[s.m.id])return;
-  risk.push(s);used2[s.m.id]=1;
- });
+ pick(risk,used2,7,58);
  var odd=function(a){return a.reduce(function(v,s){return v*s.fair},1)};
- var prob=function(a){return Math.round(a.reduce(function(v,s){return v*s.x.p/100},1)*100)};
+ var prob=function(a){return Math.round(a.reduce(function(v,s){return v*s.p/100},1)*100)};
  var block=function(title,arr){
   return '<div class="mb"><h4>'+title+' · odd justa '+odd(arr).toFixed(2)+' · '+prob(arr)+'%</h4>'
-   +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.x.t)+'</b></span><span class="ve">'+s.x.p+'%</span></div>'}).join("")+'</div>';
+   +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.t)+'</b></span><span class="ve">'+s.p+'%</span></div>'}).join("")+'</div>';
  };
  var html='<div class="tod"><h3>🎲 Múltiplas do dia</h3>'+block("🛡️ Segura ("+safe.length+" seleções)",safe);
  if(risk.length>safe.length)html+=block("🚀 De risco ("+risk.length+" seleções)",risk);
- html+='<div class="vn">Seleções do modelo, uma por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div></div>';
+ html+='<div class="vn">Vitórias de favoritos, ambas marcam e mais de 2.5 golos. Uma seleção por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div></div>';
  return html;
 }
 
@@ -516,9 +522,7 @@ function resultLines(a,team){
         });
       });
       vals.sort(function (a, b) { return b.e - a.e; });
-      var valHtml = vals.length ? '<div class="tod val"><h3>💰 Valor do dia</h3>' + vals.slice(0, 6).map(function (v) {
-        return '<div class="vr"><span>' + esc(v.m.home) + " x " + esc(v.m.away) + ' · <b>' + v.k + "</b></span><span class=\"ve\">+" + v.e + "% · odd " + v.o.toFixed(2) + "</span></div>";
-      }).join("") + '<div class="vn">Onde o modelo discorda do mercado 5% ou mais. Valor não é garantia: é onde a odd paga acima do justo segundo o modelo.</div></div>' : (best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "");
+      var valHtml = best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "";
       $("dicL").innerHTML = tod + valHtml + multiHtml(up) + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
