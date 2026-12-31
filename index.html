@@ -365,7 +365,7 @@ function posOf(n){
  return out;
 }
 function injNews(n){
- var k=fkey(n),re=/les|baix|fora|indispon|recuper|dúvid|duvid/i;
+ var k=fkey(n),re=/lesion|lesã|lesao|baixa|indispon|recupera|dúvida|duvida|falha o jogo|de fora/i;
  return (N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1&&re.test(x.title)}).slice(0,4);
 }
 function newsList(a){
