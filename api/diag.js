@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   }
   try {
     const r = await fetch(
-      "https://v3.football.api-sports.io/fixtures?league=96&season=2025&from=2026-12-28&to=2027-01-10",
+      "https://v3.football.api-sports.io/fixtures?date=" + new Date().toISOString().slice(0,10),
       { headers: { "x-apisports-key": key } }
     );
     const d = await r.json();
