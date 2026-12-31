@@ -369,7 +369,8 @@ function matchPage(m){
   if(team){
    var gf=home===team?hs:as,ga=home===team?as:hs;
    var r=gf>ga?"V":gf<ga?"D":"E";
-   tag=' <b class="f'+r+'" style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b>";
+   var bg=r==="V"?"#39ff88":r==="D"?"#ff5a4d":"#8aa196";
+   tag=' <b style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;background:'+bg+';color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b>";
   }
   return b(home)+" "+hs+"–"+as+" "+b(away)+tag;
  };
