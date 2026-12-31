@@ -125,6 +125,7 @@ h2{font-size:13px}
 .tod.val{border-left-color:#39ff88}.tod.val .ve{color:#39ff88}.vr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px}.vr:last-of-type{border-bottom:none}.ve{color:#ffa028;font-weight:800;white-space:nowrap}.vn{font-size:11px;color:var(--mut);margin-top:8px}
 .mb{margin-top:10px}.mb h4{margin:0 0 4px;font-size:13px;color:var(--mut)}
 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+#tabL .tr:not(.h){cursor:pointer}
 </style>
 </head>
 <body>
@@ -417,6 +418,13 @@ renderN=function(){
   +(inj.length?'<h2>🩹 Lesões e baixas</h2>'+newsList(inj):"")
   +(mine.length?'<h2>Notícias</h2>'+newsList(mine):"");
 };
+
+document.addEventListener("click",function(e){
+ var row=e.target.closest("#tabL .tr");
+ if(!row||row.classList.contains("h"))return;
+ var b=row.querySelector(".tn b");
+ if(b)teamPage(b.textContent);
+});
 </script>
  <script>
 (function () {
