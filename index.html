@@ -156,7 +156,7 @@ function ic(u){try{var h=new URL(u).hostname;return'<img class="ic" alt="" loadi
 function isLive(m){return m.status==="IN_PLAY"||m.status==="PAUSED"}
 function lname(c){return c==="Primeira Liga"?"Liga Portugal":c==="Primera Division"?"La Liga":c==="UEFA Champions League"?"Champions League":c}
 var ORD=["Liga Portugal","Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Champions League"];
-var M=[],N=[],S={},fJ=sg("bq_fJ")||"all",fD=sg("bq_fD")||"all",fav=sg("bq_fav")||"";
+var M=[],N=[],S={},NX={},fJ=sg("bq_fJ")||"all",fD=sg("bq_fD")||"all",fav=sg("bq_fav")||"";
 function isFav(m){return fav&&(m.home===fav||m.away===fav)?1:0}
 function group(list,fn){var g=[];list.forEach(function(m){var l=dayLabel(m.utc),x=g[g.length-1];if(!x||x.l!==l){x={l:l,a:[]};g.push(x)}x.a.push(m)});
  return g.map(function(x){x.a.sort(function(a,b){return isFav(b)-isFav(a)});return"<h2>"+esc(x.l)+"</h2>"+x.a.map(fn).join("")}).join("")}
@@ -214,6 +214,7 @@ function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(f
  $("upd").textContent="atualizado às "+hr(new Date());
 }).catch(function(){$("resL").innerHTML=$("dicL").innerHTML='<div class="em">Não foi possível carregar os jogos.</div>'})}
 loadM();setInterval(loadM,120000);
+fetch("/api/next").then(function(r){return r.json()}).then(function(d){NX=d||{}}).catch(function(){});
 fetch("/api/standings").then(function(r){return r.json()}).then(function(D){
  S=D;var keys=["PPL","PL","PD","SA","BL1","FL1"].filter(function(k){return S[k]});
  if(!keys.length){$("tabL").innerHTML='<div class="em">Classificações indisponíveis de momento.</div>';return}
@@ -266,7 +267,7 @@ function teamPage(n){
  var mine=(N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1}).slice(0,6);
  $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+'</p>'
   +(form?'<div class="xg fm">Forma '+fm(form)+"</div>":"")
-  +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):"")
+  +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):(NX[n]?'<h2>Próximo jogo</h2><div class="hw"><span>'+esc(NX[n].home)+" x "+esc(NX[n].away)+" · "+new Date(NX[n].utc).toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" "+hr(NX[n].utc)+"</span></div>":""))
   +(recent.length?"<h2>Últimos jogos</h2>"+resultLines(recent,n):fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"")
   +(inj.length?"<h2>🩹 Lesões e baixas</h2>"+newsList(inj):"")
   +(mine.length?"<h2>Notícias</h2>"+newsList(mine):"");
