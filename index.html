@@ -249,7 +249,8 @@ var _flt=flt;
 flt=function(list,c){var r=_flt(list,c);if(!Q)return r;return r.filter(function(m){return m.home.toLowerCase().indexOf(Q)>-1||m.away.toLowerCase().indexOf(Q)>-1})};
 function teamPage(n){
  var ms=M.filter(function(m){return m.home===n||m.away===n});
- var fin=ms.filter(function(m){return m.status==="FINISHED"}),up=ms.filter(function(m){return m.status!=="FINISHED"});
+ var fin=ms.filter(function(m){return m.status==="FINISHED"}).sort(function(a,b){return a.utc<b.utc?1:-1}),
+     up=ms.filter(function(m){return m.status!=="FINISHED"}).sort(function(a,b){return a.utc<b.utc?-1:1});
  var crestUrl="";ms.forEach(function(m){if(m.home===n&&m.hc)crestUrl=m.hc;if(m.away===n&&m.ac)crestUrl=m.ac});
  var pos="";
  pos=posOf(n);
