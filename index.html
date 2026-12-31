@@ -343,6 +343,63 @@ function multiHtml(up){
  html+='<div class="vn">Seleções do modelo, uma por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div></div>';
  return html;
 }
+
+function posOf(n){
+ var out="";
+ Object.keys(S||{}).forEach(function(k){
+  var tb=(S[k]&&S[k].table)||[];
+  tb.forEach(function(r){if(r.t===n)out=r.p+"º · "+(S[k].name||k)+" · "+r.pts+" pts"});
+ });
+ return out;
+}
+function injNews(n){
+ var k=fkey(n),re=/les|baix|fora|indispon|recuper|dúvid|duvid/i;
+ return (N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1&&re.test(x.title)}).slice(0,4);
+}
+function newsList(a){
+ return a.map(function(n){return '<a class="n" href="'+esc(n.link)+'" target="_blank" rel="noopener"><div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join("");
+}
+function matchPage(m){
+ var lines=function(a){return a&&a.length?a.map(function(s){return '<div class="hw"><span>'+esc(s)+'</span></div>'}).join(""):'<div class="hw"><span>Sem dados.</span></div>'};
+ var inj=injNews(m.home).concat(injNews(m.away));
+ var html='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'
+  +'<h3>'+esc(m.home)+' x '+esc(m.away)+'</h3>'
+  +'<p class="sub">'+esc(m.l||m.comp||"")+' · '+hr(m.utc)+'</p>'
+  +'<p class="sub">'+esc(m.home)+': '+esc(posOf(m.home)||"—")+'<br>'+esc(m.away)+': '+esc(posOf(m.away)||"—")+'</p>'
+  +(m.prob?card(m,true):"")
+  +'<h2>Confrontos diretos</h2>'+lines(m.h2hl)
+  +'<h2>Últimos jogos · '+esc(m.home)+'</h2>'+lines(m.rh)
+  +'<h2>Últimos jogos · '+esc(m.away)+'</h2>'+lines(m.ra)
+  +(inj.length?'<h2>🩹 Lesões e baixas (notícias)</h2>'+newsList(inj):"");
+ $("sheet").innerHTML=html;
+ $("modal").classList.add("on");
+ $("sheet").scrollTop=0;
+}
+document.addEventListener("click",function(e){
+ if(e.target.closest(".sh")||e.target.closest(".det")||e.target.closest(".tm"))return;
+ var c=e.target.closest(".m");
+ if(!c||!c.dataset.mid)return;
+ var m=M.filter(function(x){return String(x.id)===c.dataset.mid})[0];
+ if(m)matchPage(m);
+});
+var _renderN=renderN;
+renderN=function(){
+ _renderN();
+ if(!fav)return;
+ var ms=M.filter(function(m){return m.home===fav||m.away===fav});
+ var up=ms.filter(function(m){return m.status!=="FINISHED"}).sort(function(a,b){return a.utc<b.utc?-1:1});
+ var fin=ms.filter(function(m){return m.status==="FINISHED"});
+ var crestUrl="";ms.forEach(function(m){if(m.home===fav&&m.hc)crestUrl=m.hc;if(m.away===fav&&m.ac)crestUrl=m.ac});
+ var k=fkey(fav);
+ var mine=(N||[]).filter(function(n){return n.title.toLowerCase().indexOf(k)>-1}).slice(0,8);
+ var inj=injNews(fav);
+ $("focL").innerHTML='<div class="tod val"><h3>'+(crestUrl?'<img class="cri" style="width:26px;height:26px;vertical-align:-6px" src="'+esc(crestUrl)+'" alt=""> ':"")+esc(fav)+'</h3>'
+  +'<div class="tg">'+esc(posOf(fav)||"")+'</div></div>'
+  +(up.length?'<h2>Próximo jogo</h2>'+card(up[0],true):"")
+  +(fin.length?'<h2>Último resultado</h2>'+card(fin[0],false):"")
+  +(inj.length?'<h2>🩹 Lesões e baixas</h2>'+newsList(inj):"")
+  +(mine.length?'<h2>Notícias</h2>'+newsList(mine):"");
+};
 </script>
  <script>
 (function () {
@@ -363,7 +420,8 @@ function multiHtml(up){
           return '<div class="hw"><span>' + esc(h.home) + " " + h.hs + "–" + h.as + " " + esc(h.away) + '</span><span>' + h.tips.map(function (x) { return x.hit ? "✅" : "❌"; }).join("") + "</span></div>";
         }).join("") + "</div>";
       }
-      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div>" + hist + "<small>" + r.n + " jogos avaliados. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
+      var valRow = r.val && r.val.n ? '<div class="rw"><span>💰 Valor (1 unidade por dica)</span><b style="color:' + (r.val.profit >= 0 ? "#39ff88" : "#ff5a4d") + '">' + (r.val.profit >= 0 ? "+" : "") + r.val.profit.toFixed(2) + " un. (" + r.val.h + "/" + r.val.n + ")</b></div>" : "";
+      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div>" + valRow + hist + "<small>" + r.n + " jogos avaliados. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
     };
     window.card = function (m, withTip) {
       var live = isLive(m), fin = m.status === "FINISHED", mid;
@@ -380,7 +438,7 @@ function multiHtml(up){
         extra += '<div class="act"><div class="actrow"><details class="det"><summary>📊 Mercados e odds justas</summary></details><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div><div class="mk" hidden>' + resHtml(m) + goalsHtml(m) + bttsHtml(m) + "</div></div>";
         if (m.tips) extra += '<div class="tps">' + m.tips.filter(function (t) { return false; }).map(function (t) { return '<div class="tp" style="--p:' + t.p + '%"><b>' + esc(t.k) + "</b><span>" + esc(t.t) + '</span><span class="pc">' + t.p + "%</span></div>"; }).join("") + "</div>";
       }
-      return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home,m.hc) + mid + team(m.away,m.ac) + "</div>" + extra + "</div>";
+      return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '" data-mid="' + m.id + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home,m.hc) + mid + team(m.away,m.ac) + "</div>" + extra + "</div>";
     };
     window.renderD = function () {
       var base = M.filter(function (m) { return m.status !== "FINISHED" && !isLive(m); }), c = cur(base, fD);
