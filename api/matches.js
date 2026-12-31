@@ -3,7 +3,7 @@ const store = require("../lib/store");
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
-  const cached = await store.cacheGet("matches-v4");
+  const cached = await store.cacheGet("matches-v5");
   if (cached && cached.at && Date.now() - cached.at < 120000) {
     res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=3600");
     res.end(JSON.stringify(cached.data));
@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
         run(),
         new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000)),
       ]);
-      await store.cacheSet("matches-v4", { at: Date.now(), data: fresh }, 3600);
+      await store.cacheSet("matches-v5", { at: Date.now(), data: fresh }, 3600);
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=3600");
       res.end(JSON.stringify(fresh));
     } catch (e) {
@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
   }
   try {
     const d = await run();
-    await store.cacheSet("matches-v4", { at: Date.now(), data: d }, 3600);
+    await store.cacheSet("matches-v5", { at: Date.now(), data: d }, 3600);
     res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=3600");
     res.end(JSON.stringify(d));
   } catch (e) {
