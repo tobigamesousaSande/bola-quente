@@ -193,7 +193,9 @@ function fillFav(){var s={};M.forEach(function(m){s[m.home]=1;s[m.away]=1});
 $("fav").onchange=function(){fav=this.value;ss("bq_fav",fav);if(!fav){if(fJ==="__fav")fJ="all";if(fD==="__fav")fD="all"}renderJ();renderD();renderN()};
 function shareText(m){var t="⚽ "+m.home+" x "+m.away+" · "+m.l;
  if(m.status==="FINISHED")t+="\nResultado: "+m.hs+" – "+m.as;
- else if(m.tips)t+="\n"+m.tips.map(function(x){return"🎯 "+x.k+": "+x.t+" ("+x.p+"%)"}).join("\n");
+ else if(m.tips){t+="\n"+m.tips.map(function(x){return"🎯 "+x.k+": "+x.t+" ("+x.p+"%)"}).join("\n");
+  if(m.edge&&m.edge[0]>=5)t+="\n💰 Valor no 1: modelo +"+m.edge[0]+"% sobre o mercado";
+  else if(m.edge&&m.edge[2]>=5)t+="\n💰 Valor no 2: modelo +"+m.edge[2]+"% sobre o mercado"}
  else t+=" · "+hr(m.utc);
  return t+"\nBola Quente: "+location.origin}
 document.addEventListener("click",function(e){var b=e.target.closest(".sh");if(!b)return;
