@@ -254,14 +254,20 @@ function teamPage(n){
  var crestUrl="";ms.forEach(function(m){if(m.home===n&&m.hc)crestUrl=m.hc;if(m.away===n&&m.ac)crestUrl=m.ac});
  var pos="";
  pos=posOf(n);
- var form=fin.slice(0,5).map(function(m){var gf=m.home===n?m.hs:m.as,ga=m.home===n?m.as:m.hs;return gf>ga?"V":gf<ga?"D":"E"}).join("");
+ var any=ms[0]||{};
+ var recent=(any.home===n?any.rh:any.ra)||[];
+ var form=recent.slice(0,5).map(function(s){
+   var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);if(!m2)return "";
+   var gf=m2[1]===n?+m2[2]:+m2[3],ga=m2[1]===n?+m2[3]:+m2[2];
+   return gf>ga?"V":gf<ga?"D":"E";
+ }).join("");
  var inj=injNews(n);
  var k=fkey(n);
  var mine=(N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1}).slice(0,6);
  $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+'</p>'
   +(form?'<div class="xg fm">Forma '+fm(form)+"</div>":"")
   +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):"")
-  +(fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"")
+  +(recent.length?"<h2>Últimos jogos</h2>"+resultLines(recent,n):fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"")
   +(inj.length?"<h2>🩹 Lesões e baixas</h2>"+newsList(inj):"")
   +(mine.length?"<h2>Notícias</h2>"+newsList(mine):"");
  $("modal").classList.add("on");
@@ -440,6 +446,21 @@ document.addEventListener("click",function(e){
 document.addEventListener("contextmenu",function(e){e.preventDefault()});
 
 function fm(s){return String(s||"").split("").map(function(c){return '<b class="f'+c+'">'+c+"</b>"}).join("")}
+
+function resultLines(a,team){
+ if(!a||!a.length)return "";
+ return a.map(function(s){
+  var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);
+  if(!m2)return '<div class="hw"><span>'+esc(s)+"</span></div>";
+  var home=m2[1],hs=+m2[2],as=+m2[3],away=m2[4];
+  var b=function(n){return n===team?"<b>"+esc(n)+"</b>":esc(n)};
+  var gf=home===team?hs:as,ga=home===team?as:hs;
+  var r=gf>ga?"V":gf<ga?"D":"E";
+  var bg=r==="V"?"#39ff88":r==="D"?"#ff5a4d":"#8aa196";
+  return '<div class="hw"><span>'+b(home)+" "+hs+"–"+as+" "+b(away)
+   +' <b style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;background:'+bg+';color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b></span></div>";
+ }).join("");
+}
 </script>
  <script>
 (function () {
