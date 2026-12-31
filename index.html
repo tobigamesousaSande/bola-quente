@@ -122,6 +122,7 @@ h2{font-size:13px}
 .det{margin-top:12px}.det summary{cursor:pointer;list-style:none;text-align:center;font-weight:800;font-size:13px;color:var(--g);border:1px solid rgba(57,255,136,.35);border-radius:99px;padding:9px}.det summary::-webkit-details-marker{display:none}.det[open] summary{margin-bottom:4px}
 .fm{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;white-space:nowrap;font-size:12px}.fm .fb{flex:none}
 .act{display:flex;gap:8px;align-items:stretch;margin-top:12px}.act .det{flex:1;margin-top:0}.act .sh{flex:none;border-radius:99px;padding:0 18px}
+.tod.val{border-color:rgba(255,160,40,.5)}.vr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px}.vr:last-of-type{border-bottom:none}.ve{color:#ffa028;font-weight:800;white-space:nowrap}.vn{font-size:11px;color:var(--mut);margin-top:8px}
 </style>
 </head>
 <body>
@@ -347,7 +348,18 @@ function resHtml(m){
       var best = null;
       up.forEach(function (m) { (m.tips || []).forEach(function (x) { if (!best || x.p > best.x.p) best = { m: m, x: x }; }); });
       var tod = best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "";
-      $("dicL").innerHTML = tod + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
+      var vals = [];
+      up.forEach(function (m) {
+        if (!m.edge || !m.odds) return;
+        [["1", m.edge[0], m.odds[0], m.home], ["X", m.edge[1], m.odds[1], "Empate"], ["2", m.edge[2], m.odds[2], m.away]].forEach(function (c) {
+          if (c[1] >= 5 && c[2]) vals.push({ m: m, k: c[0], e: c[1], o: c[2], n: c[3] });
+        });
+      });
+      vals.sort(function (a, b) { return b.e - a.e; });
+      var valHtml = vals.length ? '<div class="tod val"><h3>💰 Valor do dia</h3>' + vals.slice(0, 6).map(function (v) {
+        return '<div class="vr"><span>' + esc(v.m.home) + " x " + esc(v.m.away) + ' · <b>' + esc(v.n) + " (" + v.k + ')</b></span><span class="ve">+' + v.e + "% · odd " + v.o.toFixed(2) + "</span></div>";
+      }).join("") + '<div class="vn">Onde o modelo discorda do mercado 5% ou mais. Valor não é garantia: é onde a odd paga acima do justo segundo o modelo.</div></div>' : "";
+      $("dicL").innerHTML = tod + valHtml + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
   } catch (e) {}
