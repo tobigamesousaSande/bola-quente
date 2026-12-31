@@ -222,7 +222,7 @@ fetch("/api/standings").then(function(r){return r.json()}).then(function(D){
   $("tabL").innerHTML='<div class="tb"><div class="tr h"><span>#</span><span class="tn">Equipa</span><span>J</span><span>V</span><span>E</span><span>D</span><span>DG</span><span>Pts</span></div>'+S[k].table.map(function(r,i,a){var n=a.length,cls=r.p<=4?" top":(r.p>n-(n>=20?3:2)?" bot":"");return'<div class="tr'+cls+'"><span>'+r.p+'</span><span class="tn">'+(r.c?'<img alt="" loading="lazy" src="'+esc(r.c)+'" onerror="this.style.visibility=\'hidden\'">':"")+'<b>'+esc(r.t)+'</b></span><span>'+r.j+'</span><span>'+r.v+'</span><span>'+r.e+'</span><span>'+r.d+'</span><span>'+(r.dg>0?"+":"")+r.dg+'</span><span class="pt">'+r.pts+'</span></div>'}).join("")+'</div>'}
  $("chips").innerHTML=keys.map(function(k){return'<button data-k="'+k+'">'+esc(S[k].name)+'</button>'}).join("");
  $("chips").onclick=function(e){var b=e.target.closest("button");if(b)show(b.dataset.k)};
- show(keys[0]);fillFav();
+ show(keys.indexOf("PPL")>-1?"PPL":keys[0]);fillFav();
 }).catch(function(){$("tabL").innerHTML='<div class="em">Não foi possível carregar a classificação.</div>'});
 function fkey(n){return n.split(/\s+/).sort(function(a,b){return b.length-a.length})[0].toLowerCase()}
 function renderN(){
