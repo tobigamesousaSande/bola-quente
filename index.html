@@ -360,7 +360,20 @@ function newsList(a){
  return a.map(function(n){return '<a class="n" href="'+esc(n.link)+'" target="_blank" rel="noopener"><div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join("");
 }
 function matchPage(m){
- var lines=function(a){return a&&a.length?a.map(function(s){return '<div class="hw"><span>'+esc(s)+'</span></div>'}).join(""):'<div class="hw"><span>Sem dados.</span></div>'};
+ var fmt=function(s,team){
+  var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);
+  if(!m2)return esc(s);
+  var home=m2[1],hs=+m2[2],as=+m2[3],away=m2[4];
+  var b=function(n){return n===team?"<b>"+esc(n)+"</b>":esc(n)};
+  var tag="";
+  if(team){
+   var gf=home===team?hs:as,ga=home===team?as:hs;
+   var r=gf>ga?"V":gf<ga?"D":"E";
+   tag=' <b class="f'+r+'" style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b>";
+  }
+  return b(home)+" "+hs+"–"+as+" "+b(away)+tag;
+ };
+ var lines=function(a,team){return a&&a.length?a.map(function(s){return '<div class="hw"><span>'+fmt(s,team)+'</span></div>'}).join(""):'<div class="hw"><span>Sem dados.</span></div>'};
  var inj=injNews(m.home).concat(injNews(m.away));
  var html='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'
   +'<h3>'+esc(m.home)+' x '+esc(m.away)+'</h3>'
@@ -368,15 +381,17 @@ function matchPage(m){
   +'<p class="sub">'+esc(m.home)+': '+esc(posOf(m.home)||"—")+'<br>'+esc(m.away)+': '+esc(posOf(m.away)||"—")+'</p>'
   +(m.prob?card(m,true):"")
   +'<h2>Confrontos diretos</h2>'+lines(m.h2hl)
-  +'<h2>Últimos jogos · '+esc(m.home)+'</h2>'+lines(m.rh)
-  +'<h2>Últimos jogos · '+esc(m.away)+'</h2>'+lines(m.ra)
+  +'<h2>Últimos jogos · '+esc(m.home)+'</h2>'+lines(m.rh,m.home)
+  +'<h2>Últimos jogos · '+esc(m.away)+'</h2>'+lines(m.ra,m.away)
   +(inj.length?'<h2>🩹 Lesões e baixas (notícias)</h2>'+newsList(inj):"");
  $("sheet").innerHTML=html;
  $("modal").classList.add("on");
  $("sheet").scrollTop=0;
 }
 document.addEventListener("click",function(e){
- if(e.target.closest(".sh")||e.target.closest(".det")||e.target.closest(".tm"))return;
+ if(e.target.closest(".sh")||e.target.closest(".det"))return;
+ var tm=e.target.closest(".tm");
+ if(tm&&!tm.closest(".m[data-mid]"))return;
  var c=e.target.closest(".m");
  if(!c||!c.dataset.mid)return;
  var m=M.filter(function(x){return String(x.id)===c.dataset.mid})[0];
