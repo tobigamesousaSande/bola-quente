@@ -354,7 +354,7 @@ document.addEventListener("toggle",function(e){
       var up = flt(base, c).sort(function (a, b) { return a.utc < b.utc ? -1 : 1; });
       var best = null;
       up.forEach(function (m) { (m.tips || []).forEach(function (x) { if (!best || x.p > best.x.p) best = { m: m, x: x }; }); });
-      var tod = best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "";
+      var tod = "";
       var vals = [];
       up.forEach(function (m) {
         if (!m.edge || !m.odds) return;
@@ -365,7 +365,7 @@ document.addEventListener("toggle",function(e){
       vals.sort(function (a, b) { return b.e - a.e; });
       var valHtml = vals.length ? '<div class="tod val"><h3>💰 Valor do dia</h3>' + vals.slice(0, 6).map(function (v) {
         return '<div class="vr"><span>' + esc(v.m.home) + " x " + esc(v.m.away) + ' · <b>' + esc(v.n) + " (" + v.k + ')</b></span><span class="ve">+' + v.e + "% · odd " + v.o.toFixed(2) + "</span></div>";
-      }).join("") + '<div class="vn">Onde o modelo discorda do mercado 5% ou mais. Valor não é garantia: é onde a odd paga acima do justo segundo o modelo.</div></div>' : "";
+      }).join("") + '<div class="vn">Onde o modelo discorda do mercado 5% ou mais. Valor não é garantia: é onde a odd paga acima do justo segundo o modelo.</div></div>' : (best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "");
       $("dicL").innerHTML = tod + valHtml + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
