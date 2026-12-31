@@ -3,12 +3,24 @@ const store = require("../lib/store");
 
 // Uma unica atualizacao de cada vez nesta instancia; as outras esperam
 // pelo mesmo resultado em vez de dispararem pedidos duplicados.
+const hasProb = (d) => Array.isArray(d) && d.some((m) => m && m.prob);
 let refreshing = null;
-function refresh() {
+function refresh(prev) {
   if (!refreshing) {
-    refreshing = run().finally(() => {
-      refreshing = null;
-    });
+    refreshing = run()
+      .then(async (fresh) => {
+        // Guarda o resultado quando a atualizacao termina, mesmo que
+        // quem pediu ja tenha recebido a cache antiga por timeout.
+        // Uma versao degradada (sem probabilidades) nunca substitui
+        // uma boa que ja esteja em cache.
+        if (hasProb(fresh) || !hasProb(prev)) {
+          await store.cacheSet("matches-v10", { at: Date.now(), data: fresh }, 3600);
+        }
+        return fresh;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
   }
   return refreshing;
 }
@@ -35,12 +47,11 @@ module.exports = async (req, res) => {
     }
     try {
       const fresh = await Promise.race([
-        refresh(),
-        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000)),
+        refresh(cached.data),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000)),
       ]);
-      await store.cacheSet("matches-v10", { at: Date.now(), data: fresh }, 3600);
       res.setHeader("Cache-Control", CC);
-      res.end(JSON.stringify(fresh));
+      res.end(JSON.stringify(hasProb(fresh) || !hasProb(cached.data) ? fresh : cached.data));
     } catch (e) {
       res.setHeader("Cache-Control", CC);
       res.end(JSON.stringify(cached.data));
@@ -62,8 +73,7 @@ module.exports = async (req, res) => {
     }
   }
   try {
-    const d = await refresh();
-    await store.cacheSet("matches-v10", { at: Date.now(), data: d }, 3600);
+    const d = await refresh(null);
     res.setHeader("Cache-Control", CC);
     res.end(JSON.stringify(d));
   } catch (e) {
