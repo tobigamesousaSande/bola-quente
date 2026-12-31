@@ -114,6 +114,7 @@ nav button span{font-size:23px}
 .chips button{font-size:14px;padding:11px 17px}
 h2{font-size:13px}
 .cri{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.tod{background:linear-gradient(135deg,rgba(255,150,40,.18),#101713);border:1px solid rgba(255,150,40,.45);border-radius:20px;padding:16px;margin:14px 0}.tod h3{margin:0 0 8px;font-size:16px}.tod .tg{color:var(--mut);font-size:13px}.tod .tt{font-size:19px;font-weight:800;margin-top:4px}.tod .tt b{color:#ffa028}.hist{margin-top:12px}.hist h4{margin:0 0 6px;font-size:13px;color:var(--mut)}.hw{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)}
 </style>
 </head>
 <body>
@@ -238,7 +239,13 @@ $("inst").onclick=function(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}el
       for (i = 0; i < M.length; i++) if (M[i].rec) { r = M[i].rec; break; }
       if (!r || !r.n) return '<div class="rc"><h3>📈 Registo de acertos</h3><small>Ainda sem jogos suficientes para avaliar.</small></div>';
       var rows = ["Resultado", "Golos", "Ambas marcam"].map(function (k) { return '<div class="rw"><span>' + k + "</span><b>" + pc(r.cats[k]) + "</b></div>"; }).join("");
-      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div><small>" + r.n + " jogos avaliados. Cada jogo foi recalculado só com os dados anteriores a ele. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
+      var hist = "";
+      if (r.hist && r.hist.length) {
+        hist = '<div class="hist"><h4>Últimas dicas avaliadas</h4>' + r.hist.map(function (h) {
+          return '<div class="hw"><span>' + esc(h.home) + " " + h.hs + "–" + h.as + " " + esc(h.away) + '</span><span>' + h.tips.map(function (x) { return x.hit ? "✅" : "❌"; }).join("") + "</span></div>";
+        }).join("") + "</div>";
+      }
+      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div>" + hist + "<small>" + r.n + " jogos avaliados. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
     };
     window.card = function (m, withTip) {
       var live = isLive(m), fin = m.status === "FINISHED", mid;
@@ -259,7 +266,10 @@ $("inst").onclick=function(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}el
       var base = M.filter(function (m) { return m.status !== "FINISHED" && !isLive(m); }), c = cur(base, fD);
       $("chipsD").innerHTML = chipsHtml(base, c);
       var up = flt(base, c).sort(function (a, b) { return a.utc < b.utc ? -1 : 1; });
-      $("dicL").innerHTML = recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
+      var best = null;
+      up.forEach(function (m) { (m.tips || []).forEach(function (x) { if (!best || x.p > best.x.p) best = { m: m, x: x }; }); });
+      var tod = best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "";
+      $("dicL").innerHTML = tod + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
   } catch (e) {}
