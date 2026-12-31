@@ -336,18 +336,21 @@ function multiHtml(up){
   if(!m.prob)return;
   var p=m.prob;
   // vitoria do favorito forte
-  if(p[0]>=58)sels.push({m:m,t:"Vitória do "+m.home,p:Math.round(p[0]),fair:100/p[0],kind:"res"});
-  if(p[2]>=58)sels.push({m:m,t:"Vitória do "+m.away,p:Math.round(p[2]),fair:100/p[2],kind:"res"});
+  if(p[0]>=58&&p[0]<=85)sels.push({m:m,t:"Vitória do "+m.home,p:Math.round(p[0]),fair:100/p[0],kind:"res"});
+  if(p[2]>=58&&p[2]<=85)sels.push({m:m,t:"Vitória do "+m.away,p:Math.round(p[2]),fair:100/p[2],kind:"res"});
   // ambas marcam
-  if(m.btts!=null&&m.btts>=58)sels.push({m:m,t:"Ambas marcam: Sim",p:m.btts,fair:100/m.btts,kind:"btts"});
-  // mais de 2.5
-  if(m.goals&&m.goals.o25>=58)sels.push({m:m,t:"Mais de 2.5 golos",p:m.goals.o25,fair:100/m.goals.o25,kind:"goals"});
+  if(m.btts!=null&&m.btts>=58&&m.btts<=78)sels.push({m:m,t:"Ambas marcam: Sim",p:m.btts,fair:100/m.btts,kind:"btts"});
+  // mais de 2.5, so ate 75%: acima disso o modelo esta a exagerar
+  if(m.goals&&m.goals.o25>=58&&m.goals.o25<=75)sels.push({m:m,t:"Mais de 2.5 golos",p:m.goals.o25,fair:100/m.goals.o25,kind:"goals"});
  });
  sels.sort(function(a,b){return b.p-a.p});
  var pick=function(arr,used,max,minP){
+  var cap=max<=4?2:3;
+  var count={};arr.forEach(function(s){count[s.kind]=(count[s.kind]||0)+1});
   sels.forEach(function(s){
    if(arr.length>=max||used[s.m.id]||s.p<minP)return;
-   arr.push(s);used[s.m.id]=1;
+   if((count[s.kind]||0)>=cap)return;
+   arr.push(s);used[s.m.id]=1;count[s.kind]=(count[s.kind]||0)+1;
   });
  };
  var used={},safe=[];
@@ -522,7 +525,7 @@ function resultLines(a,team){
         });
       });
       vals.sort(function (a, b) { return b.e - a.e; });
-      var valHtml = best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "";
+      var valHtml = "";
       $("dicL").innerHTML = tod + valHtml + multiHtml(up) + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
