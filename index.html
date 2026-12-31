@@ -242,7 +242,13 @@ function renderBets(){
    avisos+='<div class="tod" style="border:1px solid #e74c3c"><b>💀 A tua múltipla caiu'+(caiu?" no "+esc(caiu.home)+" x "+esc(caiu.away):"")+'</b> <button class="sh seenbet" data-i="'+i+'">OK</button></div>';
   }
  });
- var lucro=0,abertas=0,meses={};
+ var lucro=0,abertas=0,meses={},ganhas=0,fechadas=0,maior=0,seq=0,seqTipo="";
+ b.forEach(function(x){
+  var st=betState(x);if(st==="open")return;
+  fechadas++;
+  if(st==="won"){ganhas++;maior=Math.max(maior,x.stake*x.odd-x.stake);seq=seqTipo==="won"?seq+1:1;seqTipo="won"}
+  else{seq=seqTipo==="lost"?seq+1:1;seqTipo="lost"}
+ });
  var rows=b.slice().reverse().map(function(x,i){
   var st=betState(x),ret=x.stake*x.odd;
   var pl=st==="won"?ret-x.stake:st==="lost"?-x.stake:0;
@@ -258,7 +264,7 @@ function renderBets(){
    }
    return mark+" "+esc(s.home)+" x "+esc(s.away)+score+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small></span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'">✕</button></span></div>';
  }).join("");
- el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
+ el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(fechadas?'<div class="vn">'+ganhas+'/'+fechadas+' múltiplas ganhas · maior vitória +'+maior.toFixed(2)+'€'+(seq>1?" · "+seq+(seqTipo==="won"?" vitórias seguidas 🔥":" derrotas seguidas"):"")+'</div>':"")+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
 }
 document.addEventListener("click",function(e){
  var sb=e.target.closest(".seenbet");
