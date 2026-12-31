@@ -311,10 +311,11 @@ function resHtml(m){
  if(!m.prob)return"";
  var opts=[["1",Math.round(m.prob[0])],["X",Math.round(m.prob[1])],["2",Math.round(m.prob[2])],
            ["1X",Math.round(m.prob[0]+m.prob[1])],["12",Math.round(m.prob[0]+m.prob[2])],["X2",Math.round(m.prob[1]+m.prob[2])]];
- var best=null;
- opts.forEach(function(c){if(c[1]>=55&&c[1]<=85&&100/c[1]>=1.25&&(!best||c[1]>best[1]))best=c});
+ var bestR=null,bestD=null;
+ opts.slice(0,3).forEach(function(c){if(c[1]>=45&&c[1]<=85&&100/c[1]>=1.25&&(!bestR||c[1]>bestR[1]))bestR=c});
+ opts.slice(3).forEach(function(c){if(c[1]>=55&&c[1]<=85&&100/c[1]>=1.25&&(!bestD||c[1]>bestD[1]))bestD=c});
  var cell=function(c){
-   var on=best&&best[0]===c[0];
+   var on=(bestR&&bestR[0]===c[0])||(bestD&&bestD[0]===c[0]);
    return '<div class="gc'+(on?" best":"")+'"><span>'+c[0]+'</span><b>'+c[1]+'%</b><small>odd justa '+(100/c[1]).toFixed(2)+'</small></div>';
  };
  return '<div class="gm"><div class="gh"><span>Resultado</span><span>Dupla hipótese</span></div>'
