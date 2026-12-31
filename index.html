@@ -438,6 +438,8 @@ document.addEventListener("click",function(e){
 });
 
 document.addEventListener("contextmenu",function(e){e.preventDefault()});
+
+function fm(s){return String(s||"").split("").map(function(c){return '<b class="f'+c+'">'+c+"</b>"}).join("")}
 </script>
  <script>
 (function () {
