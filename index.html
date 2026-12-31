@@ -115,11 +115,14 @@ nav button span{font-size:23px}
 h2{font-size:13px}
 .cri{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 .tod{background:linear-gradient(135deg,rgba(255,150,40,.18),#101713);border:1px solid rgba(255,150,40,.45);border-radius:20px;padding:16px;margin:14px 0}.tod h3{margin:0 0 8px;font-size:16px}.tod .tg{color:var(--mut);font-size:13px}.tod .tt{font-size:19px;font-weight:800;margin-top:4px}.tod .tt b{color:#ffa028}.hist{margin-top:12px}.hist h4{margin:0 0 6px;font-size:13px;color:var(--mut)}.hw{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)}
+#q{flex:1;min-width:0;background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700}#q::placeholder{color:var(--mut)}
+.tm{cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}.sheet{background:var(--card);border:1px solid var(--bd);border-radius:24px 24px 0 0;max-width:720px;width:100%;max-height:86vh;overflow:auto;padding:20px 16px 28px}.sheet h3{margin:0 0 4px;font-size:22px}.sheet .x{float:right;background:none;border:1px solid var(--bd);color:var(--tx);border-radius:99px;width:34px;height:34px;font-size:16px}
 </style>
 </head>
 <body>
 <nav><div id="nav"><button class="on" data-s="res"><span>📊</span>Jogos</button><button data-s="dic"><span>🎯</span>Dicas</button><button data-s="tab"><span>🏆</span>Tabela</button><button data-s="tra"><span>🔁</span>Mercado</button><button data-s="foc"><span>🔥</span>Em foco</button></div></nav>
-<header><div><div class="logo">BOLA <b>QUENTE</b> ⚽</div><p class="sub">Resultados, dicas e notícias · <span id="upd">atualiza sozinho</span></p></div><div class="live" id="live"><i class="dot"></i>AO VIVO</div><div class="tools"><select id="fav"><option value="">⭐ A minha equipa</option></select><button class="ib" id="inst" hidden>📲 Instalar app</button></div></header>
+<header><div><div class="logo">BOLA <b>QUENTE</b> ⚽</div><p class="sub">Resultados, dicas e notícias · <span id="upd">atualiza sozinho</span></p></div><div class="live" id="live"><i class="dot"></i>AO VIVO</div><div class="tools"><input id="q" type="search" placeholder="🔎 Procurar equipa…" autocomplete="off"><select id="fav"><option value="">⭐ A minha equipa</option></select><button class="ib" id="inst" hidden>📲 Instalar app</button></div></header>
 <main>
 <section id="res" class="on"><div class="chips" id="chipsJ" style="margin-top:16px"></div><div id="resL"><div class="sk"></div><div class="sk"></div></div></section>
 <section id="dic"><p class="sub" style="margin-top:14px">Estimativas estatísticas baseadas nos golos e na classificação de cada equipa. Não são garantias.</p><div class="chips" id="chipsD" style="margin-top:14px"></div><div id="dicL"><div class="sk"></div><div class="sk"></div></div></section>
@@ -127,7 +130,7 @@ h2{font-size:13px}
 <section id="tra"><h2>Transferências</h2><div id="traL"><div class="sk"></div></div></section>
 <section id="foc"><h2>Em foco</h2><div id="focL"><div class="sk"></div><div class="sk"></div></div></section>
 <p class="warn">+18 · Apostar envolve risco de perda. Joga com responsabilidade e só com dinheiro que podes perder. As dicas são apenas informativas. Notícias: títulos e ligações das fontes originais.</p>
-</main>
+</main><div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script>
 var $=function(i){return document.getElementById(i)};
 function sg(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -225,6 +228,25 @@ var dp=null,ios=/iphone|ipad|ipod/i.test(navigator.userAgent),sa=(window.matchMe
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;if(!sa)$("inst").hidden=false});
 if(ios&&!sa)$("inst").hidden=false;
 $("inst").onclick=function(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}else alert("No Safari: toca em Partilhar (quadrado com seta) e depois em «Adicionar ao ecrã principal».")};
+
+var Q="";
+$("q").oninput=function(){Q=this.value.trim().toLowerCase();renderJ();renderD()};
+var _flt=flt;
+flt=function(list,c){var r=_flt(list,c);if(!Q)return r;return r.filter(function(m){return m.home.toLowerCase().indexOf(Q)>-1||m.away.toLowerCase().indexOf(Q)>-1})};
+function teamPage(n){
+ var ms=M.filter(function(m){return m.home===n||m.away===n});
+ var fin=ms.filter(function(m){return m.status==="FINISHED"}),up=ms.filter(function(m){return m.status!=="FINISHED"});
+ var crestUrl="";ms.forEach(function(m){if(m.home===n&&m.hc)crestUrl=m.hc;if(m.away===n&&m.ac)crestUrl=m.ac});
+ var pos="";
+ Object.keys(S).forEach(function(k){(S[k]||[]).forEach(function(r){if(r.name===n)pos=r.pos+"º · "+lname(k)+" · "+r.pts+" pts"})});
+ var form=fin.slice(0,5).map(function(m){var gf=m.home===n?m.hs:m.as,ga=m.home===n?m.as:m.hs;return gf>ga?"V":gf<ga?"D":"E"}).join(" ");
+ $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+(form?" · Forma: "+form:"")+'</p>'+(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):"")+(fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"");
+ $("modal").classList.add("on");
+}
+document.addEventListener("click",function(e){
+ var t=e.target.closest(".tm");if(t){var n=t.querySelector(".n");if(n)teamPage(n.textContent);return}
+ if(e.target.id==="modal")e.target.classList.remove("on");
+});
 </script>
  <script>
 (function () {
