@@ -266,7 +266,7 @@ function teamPage(n){
  $("modal").classList.add("on");
 }
 document.addEventListener("click",function(e){
- var t=e.target.closest(".tm");if(t){var n=t.querySelector(".n");if(n)teamPage(n.textContent);return}
+ var t=e.target.closest(".tm");if(t&&!t.closest(".m[data-mid]")){var n=t.querySelector(".n");if(n)teamPage(n.textContent);return}
  if(e.target.id==="modal")e.target.classList.remove("on");
 });
 
