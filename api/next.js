@@ -7,7 +7,7 @@ const day = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
-  const cached = await store.cacheGet("next-v2");
+  const cached = await store.cacheGet("next-v3");
   if (cached && cached.at && Date.now() - cached.at < 6 * 3600e3) {
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(cached.data));
@@ -44,6 +44,8 @@ module.exports = async (req, res) => {
     const manual = [
       { utc: "2027-01-05T20:15:00Z", home: "Porto", away: "SL Benfica", league: "Taça da Liga" },
       { utc: "2027-01-06T20:15:00Z", home: "Sporting CP", away: "Famalicão", league: "Taça da Liga" },
+      { utc: "2027-01-03T15:30:00Z", home: "Farense", away: "Académica", league: "Taça de Portugal" },
+      { utc: "2027-01-03T18:00:00Z", home: "Gil Vicente", away: "Braga", league: "Taça de Portugal" },
     ];
     manual.forEach((g) => {
       if (new Date(g.utc) < new Date()) return;
@@ -51,7 +53,7 @@ module.exports = async (req, res) => {
         if (!out[t] || g.utc < out[t].utc) out[t] = g;
       });
     });
-    await store.cacheSet("next-v2", { at: Date.now(), data: out }, 86400);
+    await store.cacheSet("next-v3", { at: Date.now(), data: out }, 86400);
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(out));
   } catch (e) {
