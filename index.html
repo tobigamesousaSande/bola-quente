@@ -168,8 +168,8 @@ function card(m,withTip){var live=isLive(m),fin=m.status==="FINISHED",mid;
   extra='<div class="bar"><i class="b1" style="width:'+p[0]+'%"></i><i class="bx" style="width:'+p[1]+'%"></i><i class="b2" style="width:'+p[2]+'%"></i></div><div class="pl"><span>1 · '+Math.round(p[0])+'%</span><span>X · '+Math.round(p[1])+'%</span><span>2 · '+Math.round(p[2])+'%</span></div>';
   if(m.xg)extra+='<div class="xg">Golos esperados: '+m.xg[0].toFixed(1)+' – '+m.xg[1].toFixed(1)+'</div>';
   if(m.odds)extra+='<div class="xg">Odds mercado: '+m.odds.map(function(x){return x?x.toFixed(2):'-'}).join(' · ')+(m.edge?' · Vantagem modelo: '+m.edge.map(function(x){return (x>0?'+':'')+x+'%'}).join(' / '):'')+'</div>';
-  extra+=goalsHtml(m)+bttsHtml(m);
-  if(m.tips)extra+='<div class="tps">'+m.tips.filter(function(t){return t.k==='Resultado'}).map(function(t){return'<div class="tp" style="--p:'+t.p+'%"><b>'+esc(t.k)+'</b><span>'+esc(t.t)+'</span><span class="pc">'+t.p+'%</span></div>'}).join("")+'</div>'}
+  extra+=resHtml(m)+goalsHtml(m)+bttsHtml(m);
+  if(m.tips)extra+='<div class="tps">'+m.tips.filter(function(t){return false}).map(function(t){return'<div class="tp" style="--p:'+t.p+'%"><b>'+esc(t.k)+'</b><span>'+esc(t.t)+'</span><span class="pc">'+t.p+'%</span></div>'}).join("")+'</div>'}
  return'<div class="m'+(live?" hot":"")+(isFav(m)?" fv":"")+'"><div class="lg">'+(isFav(m)?"⭐ ":"")+esc(m.l)+'</div><div class="g">'+team(m.home,m.hc)+mid+team(m.away,m.ac)+'</div>'+extra+'<div class="act"><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div></div>'}
 function renderJ(){
  var base=M,c=cur(base,fJ);
@@ -280,6 +280,22 @@ function bttsHtml(m){
  };
  return '<div class="gm"><div class="gh"><span>Ambas marcam: Sim</span><span>Não</span></div><div class="gr">'+cell("Sim",sim)+cell("Não",nao)+'</div></div>';
 }
+
+function resHtml(m){
+ if(!m.prob)return"";
+ var opts=[["1",Math.round(m.prob[0])],["X",Math.round(m.prob[1])],["2",Math.round(m.prob[2])],
+           ["1X",Math.round(m.prob[0]+m.prob[1])],["12",Math.round(m.prob[0]+m.prob[2])],["X2",Math.round(m.prob[1]+m.prob[2])]];
+ var best=null;
+ opts.forEach(function(c){if(c[1]>=55&&c[1]<=85&&100/c[1]>=1.25&&(!best||c[1]>best[1]))best=c});
+ var cell=function(c){
+   var on=best&&best[0]===c[0];
+   return '<div class="gc'+(on?" best":"")+'"><span>'+c[0]+'</span><b>'+c[1]+'%</b><small>odd justa '+(100/c[1]).toFixed(2)+'</small></div>';
+ };
+ return '<div class="gm"><div class="gh"><span>Resultado</span><span>Dupla hipótese</span></div>'
+   +'<div class="gr">'+cell(opts[0])+cell(opts[3])+'</div>'
+   +'<div class="gr">'+cell(opts[1])+cell(opts[4])+'</div>'
+   +'<div class="gr">'+cell(opts[2])+cell(opts[5])+'</div></div>';
+}
 </script>
  <script>
 (function () {
@@ -314,8 +330,8 @@ function bttsHtml(m){
         if (m.odds) extra += '<div class="xg">Odds mercado: ' + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join(" · ") + (m.edge ? " · Vantagem modelo: " + m.edge.map(function (x) { return (x > 0 ? "+" : "") + x + "%"; }).join(" / ") : "") + "</div>";
         if (m.fh || m.fa) extra += '<div class="xg fm">' + esc(m.home) + " " + fm(m.fh) + " · " + esc(m.away) + " " + fm(m.fa) + "</div>";
         if (m.h2h) extra += '<div class="xg">Último confronto: ' + esc(m.h2h) + "</div>";
-        extra += goalsHtml(m) + bttsHtml(m);
-        if (m.tips) extra += '<div class="tps">' + m.tips.filter(function (t) { return t.k === 'Resultado'; }).map(function (t) { return '<div class="tp" style="--p:' + t.p + '%"><b>' + esc(t.k) + "</b><span>" + esc(t.t) + '</span><span class="pc">' + t.p + "%</span></div>"; }).join("") + "</div>";
+        extra += resHtml(m) + goalsHtml(m) + bttsHtml(m);
+        if (m.tips) extra += '<div class="tps">' + m.tips.filter(function (t) { return false; }).map(function (t) { return '<div class="tp" style="--p:' + t.p + '%"><b>' + esc(t.k) + "</b><span>" + esc(t.t) + '</span><span class="pc">' + t.p + "%</span></div>"; }).join("") + "</div>";
       }
       return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home,m.hc) + mid + team(m.away,m.ac) + "</div>" + extra + '<div class="act"><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div></div>';
     };
