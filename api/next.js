@@ -14,10 +14,15 @@ module.exports = async (req, res) => {
     return;
   }
   try {
-    const r = await fetch(
-      `${B}/matches?competitions=${C.join(",")}&dateFrom=${day(0)}&dateTo=${day(21)}`,
-      { headers: H }
-    );
+    let r;
+    for (let i = 0; i < 3; i++) {
+      r = await fetch(
+        `${B}/matches?competitions=${C.join(",")}&dateFrom=${day(0)}&dateTo=${day(21)}`,
+        { headers: H }
+      );
+      if (r.status !== 429) break;
+      await new Promise((res) => setTimeout(res, 8000));
+    }
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     const out = {};
