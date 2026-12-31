@@ -135,7 +135,7 @@ body{-webkit-touch-callout:none}img{pointer-events:none}
 <header><div><div class="logo">BOLA <b>QUENTE</b> ⚽</div><p class="sub">Resultados, dicas e notícias · <span id="upd">atualiza sozinho</span></p></div><div class="live" id="live"><i class="dot"></i>AO VIVO</div><div class="tools"><input id="q" type="search" placeholder="🔎 Procurar equipa…" autocomplete="off"><select id="fav"><option value="">⭐ A minha equipa</option></select><button class="ib" id="inst" hidden>📲 Instalar app</button></div></header>
 <main>
 <section id="res" class="on"><div class="chips" id="chipsJ" style="margin-top:16px"></div><div id="resL"><div class="sk"></div><div class="sk"></div></div></section>
-<section id="dic"><p class="sub" style="margin-top:14px">Estimativas estatísticas baseadas nos golos e na classificação de cada equipa. Não são garantias.</p><div class="chips" id="chipsD" style="margin-top:14px"></div><div id="dicL"><div class="sk"></div><div class="sk"></div></div></section>
+<section id="dic"><p class="sub" style="margin-top:14px">Estimativas estatísticas baseadas nos golos e na classificação de cada equipa. Não são garantias.</p><div id="betsL"></div><div class="chips" id="chipsD" style="margin-top:14px"></div><div id="dicL"><div class="sk"></div><div class="sk"></div></div></section>
 <section id="tab"><h2>Classificação</h2><div class="chips" id="chips"></div><div id="tabL"><div class="sk"></div></div></section>
 <section id="tra"><h2>Transferências</h2><div id="traL"><div class="sk"></div></div></section>
 <section id="foc"><h2>Em foco</h2><div id="focL"><div class="sk"></div><div class="sk"></div></div></section>
@@ -177,7 +177,7 @@ function card(m,withTip){var live=isLive(m),fin=m.status==="FINISHED",mid;
   extra='<div class="bar"><i class="b1" style="width:'+p[0]+'%"></i><i class="bx" style="width:'+p[1]+'%"></i><i class="b2" style="width:'+p[2]+'%"></i></div><div class="pl"><span>1 · '+Math.round(p[0])+'%</span><span>X · '+Math.round(p[1])+'%</span><span>2 · '+Math.round(p[2])+'%</span></div>';
   if(m.xg)extra+='<div class="xg">xG '+m.xg[0].toFixed(1)+' – '+m.xg[1].toFixed(1)+(m.odds?' · Mercado '+m.odds.map(function(x){return x?x.toFixed(2):'-'}).join('/')+(m.edge&&m.edge[0]>=5?' · <b style="color:#ffa028">valor no 1 (+'+m.edge[0]+'%)</b>':m.edge&&m.edge[2]>=5?' · <b style="color:#ffa028">valor no 2 (+'+m.edge[2]+'%)</b>':''):'')+'</div>';
   
-  extra+='<div class="act"><div class="actrow"><details class="det"><summary>📊 Mercados e odds justas</summary></details><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div><div class="mk" hidden>'+resHtml(m)+goalsHtml(m)+bttsHtml(m)+'</div></div>';
+  extra+='<div class="act"><div class="actrow"><details class="det"><summary>📊 Mercados e odds justas</summary></details><button class="sh bet" data-i="'+m.id+'">💶 Apostei</button><button class="sh" data-i="'+m.id+'">↗ Partilhar</button></div><div class="mk" hidden>'+resHtml(m)+goalsHtml(m)+bttsHtml(m)+'</div></div>';
   if(m.tips)extra+='<div class="tps">'+m.tips.filter(function(t){return false}).map(function(t){return'<div class="tp" style="--p:'+t.p+'%"><b>'+esc(t.k)+'</b><span>'+esc(t.t)+'</span><span class="pc">'+t.p+'%</span></div>'}).join("")+'</div>'}
  return'<div class="m'+(live?" hot":"")+(isFav(m)?" fv":"")+'"><div class="lg">'+(isFav(m)?"⭐ ":"")+esc(m.l)+'</div><div class="g">'+team(m.home,m.hc)+mid+team(m.away,m.ac)+'</div>'+extra+'</div>'}
 function renderJ(){
@@ -207,10 +207,53 @@ function shareText(m){var t="⚽ "+m.home+" x "+m.away+" · "+m.l;
 document.addEventListener("click",function(e){var b=e.target.closest(".sh");if(!b)return;
  var m=M.filter(function(x){return String(x.id)===b.dataset.i})[0];if(!m)return;var t=shareText(m);
  if(navigator.share){navigator.share({text:t}).catch(function(){})}else window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")});
+
+// --- Registo das minhas apostas (guardado so neste telemovel) ---
+function bets(){try{return JSON.parse(sg("bq_bets")||"[]")}catch(e){return[]}}
+function saveBets(b){ss("bq_bets",JSON.stringify(b))}
+function betState(b){
+ var done=true,won=true;
+ b.sels.forEach(function(s){
+  var m=M.filter(function(x){return String(x.id)===String(s.id)})[0];
+  if(!m||m.status!=="FINISHED"){done=false;return}
+  var hs=m.hs,as=m.as,ok=false;
+  if(s.kind==="1")ok=hs>as;else if(s.kind==="X")ok=hs===as;else if(s.kind==="2")ok=as>hs;
+  else if(s.kind==="btts")ok=hs>0&&as>0;else if(s.kind==="o25")ok=hs+as>2;
+  if(!ok)won=false;
+ });
+ return done?(won?"won":"lost"):"open";
+}
+function renderBets(){
+ var b=bets(),el=$("betsL");if(!el)return;
+ if(!b.length){el.innerHTML="";return}
+ var lucro=0,abertas=0;
+ var rows=b.slice().reverse().map(function(x,i){
+  var st=betState(x),ret=x.stake*x.odd;
+  if(st==="won")lucro+=ret-x.stake;else if(st==="lost")lucro-=x.stake;else abertas++;
+  var badge=st==="won"?"✅ +"+(ret-x.stake).toFixed(2)+"€":st==="lost"?"❌ -"+x.stake.toFixed(2)+"€":"⌛ em aberto";
+  return '<div class="vr"><span>'+x.sels.map(function(s){return esc(s.home)+" x "+esc(s.away)+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small></span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'">✕</button></span></div>';
+ }).join("");
+ el.innerHTML='<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
+}
+document.addEventListener("click",function(e){
+ var d=e.target.closest(".delbet");
+ if(d){var b=bets();b.splice(+d.dataset.i,1);saveBets(b);renderBets();return}
+ var btn=e.target.closest(".bet");if(!btn)return;
+ var m=M.filter(function(x){return String(x.id)===btn.dataset.i})[0];if(!m)return;
+ var op=prompt("Aposta em "+m.home+" x "+m.away+"\n1 = vitória "+m.home+"\nX = empate\n2 = vitória "+m.away+"\nB = ambas marcam\nG = mais de 2.5 golos");
+ if(!op)return;op=op.trim().toUpperCase();
+ var kind=op==="B"?"btts":op==="G"?"o25":op;
+ var t=kind==="1"?"Vitória do "+m.home:kind==="2"?"Vitória do "+m.away:kind==="X"?"Empate":kind==="btts"?"Ambas marcam: Sim":"Mais de 2.5 golos";
+ var stake=parseFloat((prompt("Quanto apostaste (€)?","0.50")||"").replace(",","."));
+ var odd=parseFloat((prompt("Odd da casa?","")||"").replace(",","."));
+ if(!(stake>0)||!(odd>1)){alert("Stake ou odd inválida.");return}
+ var b=bets();b.push({stake:stake,odd:odd,sels:[{id:m.id,home:m.home,away:m.away,kind:kind,t:t}]});
+ saveBets(b);renderBets();alert("Aposta registada ✅");
+});
 function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(function(D){
  M=D.map(function(m){m.l=lname(m.comp);return m});
  $("live").classList.toggle("on",M.some(isLive));
- renderJ();renderD();fillFav();
+ renderJ();renderD();fillFav();renderBets();
  $("upd").textContent="atualizado às "+hr(new Date());
 }).catch(function(){$("resL").innerHTML=$("dicL").innerHTML='<div class="em">Não foi possível carregar os jogos.</div>'})}
 loadM();setInterval(loadM,120000);
