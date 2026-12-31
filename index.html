@@ -146,7 +146,7 @@ var $=function(i){return document.getElementById(i)};
 function sg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function hr(u){return new Date(u).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})}
+function hr(u){const d=new Date(u),h=d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}),hoje=new Date();return d.toDateString()===hoje.toDateString()?h:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+h}
 function ago(d){var m=(Date.now()-new Date(d))/6e4;if(m<60)return"há "+Math.max(1,Math.round(m))+" min";if(m<1440)return"há "+Math.round(m/60)+" h";return"há "+Math.round(m/1440)+" d"}
 function dayLabel(u){var d=new Date(u),t=new Date(),k=function(x){return x.toDateString()},o=function(n){var y=new Date();y.setDate(y.getDate()+n);return k(y)};
  if(k(d)===k(t))return"Hoje";if(k(d)===o(-1))return"Ontem";if(k(d)===o(1))return"Amanhã";return d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})}
