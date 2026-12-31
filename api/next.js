@@ -61,8 +61,9 @@ module.exports = async (req, res) => {
       res.end(JSON.stringify(cached.data));
       return;
     }
+    console.error("api/next:", e);
     res.statusCode = 502;
     res.setHeader("Cache-Control", "no-store");
-    res.end(JSON.stringify({ error: String(e) }));
+    res.end(JSON.stringify({ error: "servico indisponivel" }));
   }
 };

@@ -61,6 +61,6 @@ exports.handler = async () => {
     });
     return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=3600" }, body: JSON.stringify(out) };
   } catch (e) {
-    return { statusCode: 502, headers: { "Cache-Control": "no-store" }, body: JSON.stringify({ error: String(e) }) };
+    return { statusCode: 502, headers: { "Cache-Control": "no-store" }, body: JSON.stringify({ error: "servico indisponivel" }) };
   }
 };

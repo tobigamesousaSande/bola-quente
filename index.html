@@ -162,13 +162,15 @@ body{-webkit-touch-callout:none}img{pointer-events:none}
 var $=function(i){return document.getElementById(i)};
 function sg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(v){var n=Number(v);return isFinite(n)?n:0}
+function safeUrl(u){try{var x=new URL(u);return x.protocol==="http:"||x.protocol==="https:"?u:"#"}catch(e){return "#"}}
 function hr(u){const d=new Date(u),h=d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"}),hoje=new Date();return d.toDateString()===hoje.toDateString()?h:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+h}
 function ago(d){var m=(Date.now()-new Date(d))/6e4;if(m<60)return"há "+Math.max(1,Math.round(m))+" min";if(m<1440)return"há "+Math.round(m/60)+" h";return"há "+Math.round(m/1440)+" d"}
 function dayLabel(u){var d=new Date(u),t=new Date(),k=function(x){return x.toDateString()},o=function(n){var y=new Date();y.setDate(y.getDate()+n);return k(y)};
  if(k(d)===k(t))return"Hoje";if(k(d)===o(-1))return"Ontem";if(k(d)===o(1))return"Amanhã";return d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})}
 function crest(n){var h=0,i;for(i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return'<span class="cr" style="--h:'+h+'">'+esc(n.replace(/[^A-Za-zÀ-ÿ ]/g,"").trim().slice(0,3).toUpperCase())+'</span>'}
-function team(n,c){return'<div class="tm">'+(c?'<img class="cri" src="'+esc(c)+'" alt="" loading="lazy" onerror="this.outerHTML=crest(\''+esc(n)+'\')">':crest(n))+'<span class="n">'+esc(n)+'</span></div>'}
+function team(n,c){return'<div class="tm">'+(c?'<img class="cri" src="'+esc(c)+'" alt="" loading="lazy" data-n="'+esc(n)+'" onerror="this.outerHTML=crest(this.dataset.n)">':crest(n))+'<span class="n">'+esc(n)+'</span></div>'}
 function ic(u){try{var h=new URL(u).hostname;return'<img class="ic" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+esc(h)+'&sz=64" onerror="this.style.visibility=\'hidden\'">'}catch(e){return'<span class="ic"></span>'}}
 function isLive(m){return m.status==="IN_PLAY"||m.status==="PAUSED"}
 function lname(c){return c==="Primeira Liga"?"Liga Portugal":c==="Primera Division"?"La Liga":c==="UEFA Champions League"?"Champions League":c}
@@ -320,7 +322,17 @@ document.addEventListener("click",function(e){
  saveBets(b);renderBets();alert("Aposta registada ✅");
 });
 function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(function(D){
- M=D.map(function(m){m.l=lname(m.comp);return m});
+ M=D.map(function(m){m.l=lname(m.comp);
+  m.hs=m.hs==null?null:num(m.hs);m.as=m.as==null?null:num(m.as);
+  if(m.prob)m.prob=m.prob.map(num);
+  if(m.xg)m.xg=m.xg.map(num);
+  if(m.odds)m.odds=m.odds.map(function(x){return x==null?null:num(x)});
+  if(m.edge)m.edge=m.edge.map(num);
+  if(m.btts!=null)m.btts=num(m.btts);
+  if(m.goals){m.goals.o15=num(m.goals.o15);m.goals.o25=num(m.goals.o25);m.goals.o35=num(m.goals.o35)}
+  if(m.tips)m.tips.forEach(function(t){t.p=num(t.p)});
+  if(m.rec&&m.rec.hist)m.rec.hist.forEach(function(h){h.hs=num(h.hs);h.as=num(h.as)});
+  return m});
  $("live").classList.toggle("on",M.some(isLive));
  renderJ();renderD();fillFav();renderBets();
  $("upd").textContent="atualizado às "+hr(new Date());
@@ -328,7 +340,8 @@ function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(f
 loadM();setInterval(loadM,120000);
 fetch("/api/next").then(function(r){return r.json()}).then(function(d){NX=d||{}}).catch(function(){});
 fetch("/api/standings").then(function(r){return r.json()}).then(function(D){
- S=D;var keys=["PPL","PL","PD","SA","BL1","FL1"].filter(function(k){return S[k]});
+ S=D;Object.keys(S).forEach(function(k){(S[k].table||[]).forEach(function(r){["p","j","v","e","d","dg","pts"].forEach(function(f){r[f]=num(r[f])})})});
+ var keys=["PPL","PL","PD","SA","BL1","FL1"].filter(function(k){return S[k]});
  if(!keys.length){$("tabL").innerHTML='<div class="em">Classificações indisponíveis de momento.</div>';return}
  function show(k){
   document.querySelectorAll("#chips button").forEach(function(b){b.classList.toggle("on",b.dataset.k===k)});
@@ -342,7 +355,7 @@ function renderN(){
  var re=/transfer|reforç|contrat|empréstimo|rumor|negócio|assina|rescis/i,k=fav?fkey(fav):"";
  function mine(n){return k&&n.title.toLowerCase().indexOf(k)>-1?1:0}
  function L(a){a=a.slice().sort(function(x,y){return mine(y)-mine(x)});
-  return a.length?a.slice(0,20).map(function(n){return'<a class="n" href="'+esc(n.link)+'" target="_blank" rel="noopener">'+ic(n.site)+'<div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+(mine(n)?"⭐ ":"")+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join(""):'<div class="em">Sem notícias.</div>'}
+  return a.length?a.slice(0,20).map(function(n){return'<a class="n" href="'+esc(safeUrl(n.link))+'" target="_blank" rel="noopener">'+ic(n.site)+'<div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+(mine(n)?"⭐ ":"")+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join(""):'<div class="em">Sem notícias.</div>'}
  $("traL").innerHTML=L(N.filter(function(n){return re.test(n.title)}));
  $("focL").innerHTML=L(N.filter(function(n){return!re.test(n.title)}))}
 fetch("/api/news").then(function(r){return r.json()}).then(function(D){N=D;renderN()}).catch(function(){$("traL").innerHTML=$("focL").innerHTML='<div class="em">Não foi possível carregar as notícias.</div>'});
@@ -503,7 +516,7 @@ function injNews(n){
  return (N||[]).filter(function(x){var s=x.title.toLowerCase();return s.indexOf(k)>-1&&re.test(x.title)&&!bad.test(x.title)}).slice(0,4);
 }
 function newsList(a){
- return a.map(function(n){return '<a class="n" href="'+esc(n.link)+'" target="_blank" rel="noopener"><div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join("");
+ return a.map(function(n){return '<a class="n" href="'+esc(safeUrl(n.link))+'" target="_blank" rel="noopener"><div class="nb"><div class="src"><em>'+esc(n.src)+'</em>'+ago(n.date)+'</div><strong>'+esc(n.title)+'</strong></div></a>'}).join("");
 }
 function matchPage(m){
  var fmt=function(s,team){
