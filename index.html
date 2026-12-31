@@ -123,6 +123,7 @@ h2{font-size:13px}
 .fm{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;white-space:nowrap;font-size:12px}.fm .fb{flex:none}
 .actrow{display:flex;gap:8px;align-items:center}.actrow .det{flex:1;margin-top:0;min-width:0}.actrow .sh{flex:none;border-radius:99px;padding:9px 18px;height:auto}.act .gm{margin-top:10px}
 .tod.val{border-left-color:#39ff88}.tod.val .ve{color:#39ff88}.vr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px}.vr:last-of-type{border-bottom:none}.ve{color:#ffa028;font-weight:800;white-space:nowrap}.vn{font-size:11px;color:var(--mut);margin-top:8px}
+.mb{margin-top:10px}.mb h4{margin:0 0 4px;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -309,6 +310,39 @@ document.addEventListener("toggle",function(e){
  var mk=d.closest(".act")&&d.closest(".act").querySelector(".mk");
  if(mk)mk.hidden=!d.open;
 },true);
+
+function multiHtml(up){
+ var sels=[];
+ up.forEach(function(m){
+  if(!m.tips)return;
+  m.tips.forEach(function(x){
+   if(x.p>=58)sels.push({m:m,x:x,fair:100/x.p});
+  });
+ });
+ sels.sort(function(a,b){return b.x.p-a.x.p});
+ var used={},safe=[];
+ sels.forEach(function(s){
+  if(safe.length>=4||used[s.m.id])return;
+  if(s.x.p>=62){safe.push(s);used[s.m.id]=1}
+ });
+ if(safe.length<3)return"";
+ var risk=safe.slice(),used2={};
+ risk.forEach(function(s){used2[s.m.id]=1});
+ sels.forEach(function(s){
+  if(risk.length>=7||used2[s.m.id])return;
+  risk.push(s);used2[s.m.id]=1;
+ });
+ var odd=function(a){return a.reduce(function(v,s){return v*s.fair},1)};
+ var prob=function(a){return Math.round(a.reduce(function(v,s){return v*s.x.p/100},1)*100)};
+ var block=function(title,arr){
+  return '<div class="mb"><h4>'+title+' · odd justa '+odd(arr).toFixed(2)+' · '+prob(arr)+'%</h4>'
+   +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.x.t)+'</b></span><span class="ve">'+s.x.p+'%</span></div>'}).join("")+'</div>';
+ };
+ var html='<div class="tod"><h3>🎲 Múltiplas do dia</h3>'+block("🛡️ Segura ("+safe.length+" seleções)",safe);
+ if(risk.length>safe.length)html+=block("🚀 De risco ("+risk.length+" seleções)",risk);
+ html+='<div class="vn">Seleções do modelo, uma por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div></div>';
+ return html;
+}
 </script>
  <script>
 (function () {
@@ -366,7 +400,7 @@ document.addEventListener("toggle",function(e){
       var valHtml = vals.length ? '<div class="tod val"><h3>💰 Valor do dia</h3>' + vals.slice(0, 6).map(function (v) {
         return '<div class="vr"><span>' + esc(v.m.home) + " x " + esc(v.m.away) + ' · <b>' + v.k + "</b></span><span class=\"ve\">+" + v.e + "% · odd " + v.o.toFixed(2) + "</span></div>";
       }).join("") + '<div class="vn">Onde o modelo discorda do mercado 5% ou mais. Valor não é garantia: é onde a odd paga acima do justo segundo o modelo.</div></div>' : (best ? '<div class="tod"><h3>🔥 Dica do dia</h3><div class="tg">' + esc(best.m.home) + " x " + esc(best.m.away) + " · " + hr(best.m.utc) + '</div><div class="tt">' + esc(best.x.t) + ' <b>' + best.x.p + '%</b></div></div>' : "");
-      $("dicL").innerHTML = tod + valHtml + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
+      $("dicL").innerHTML = tod + valHtml + multiHtml(up) + recHtml() + (up.length ? group(up, function (m) { return card(m, true); }) : '<div class="em">Sem jogos por começar.</div>');
     };
     if (M && M.length) renderD();
   } catch (e) {}
