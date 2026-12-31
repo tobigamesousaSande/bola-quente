@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     let r;
     for (let i = 0; i < 3; i++) {
       r = await fetch(
-        `${B}/matches?competitions=${C.join(",")}&dateFrom=${day(0)}&dateTo=${day(21)}`,
+        `${B}/matches?competitions=${C.join(",")}&dateFrom=${day(0)}&dateTo=${day(10)}`,
         { headers: H }
       );
       if (r.status !== 429) break;
