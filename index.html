@@ -252,7 +252,7 @@ function teamPage(n){
  var fin=ms.filter(function(m){return m.status==="FINISHED"}),up=ms.filter(function(m){return m.status!=="FINISHED"});
  var crestUrl="";ms.forEach(function(m){if(m.home===n&&m.hc)crestUrl=m.hc;if(m.away===n&&m.ac)crestUrl=m.ac});
  var pos="";
- Object.keys(S).forEach(function(k){(S[k]||[]).forEach(function(r){if(r.name===n)pos=r.pos+"º · "+lname(k)+" · "+r.pts+" pts"})});
+ pos=posOf(n);
  var form=fin.slice(0,5).map(function(m){var gf=m.home===n?m.hs:m.as,ga=m.home===n?m.as:m.hs;return gf>ga?"V":gf<ga?"D":"E"}).join(" ");
  $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+(form?" · Forma: "+form:"")+'</p>'+(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):"")+(fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"");
  $("modal").classList.add("on");
