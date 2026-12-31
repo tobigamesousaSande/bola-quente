@@ -240,6 +240,15 @@ function renderBets(){
 document.addEventListener("click",function(e){
  var d=e.target.closest(".delbet");
  if(d){var b=bets();b.splice(+d.dataset.i,1);saveBets(b);renderBets();return}
+ var bm=e.target.closest(".betmult");
+ if(bm){
+  var sels=(window.__mult||{})[bm.dataset.k];if(!sels)return;
+  var stake=parseFloat((prompt("Quanto apostaste na múltipla (€)?","0.50")||"").replace(",","."));
+  var odd=parseFloat((prompt("Odd total da casa?","")||"").replace(",","."));
+  if(!(stake>0)||!(odd>1)){alert("Stake ou odd inválida.");return}
+  var bb=bets();bb.push({at:Date.now(),stake:stake,odd:odd,sels:sels});
+  saveBets(bb);renderBets();alert("Múltipla registada ✅");return;
+ }
  var btn=e.target.closest(".bet");if(!btn)return;
  var m=M.filter(function(x){return String(x.id)===btn.dataset.i})[0];if(!m)return;
  var op=prompt("Aposta em "+m.home+" x "+m.away+"\n1 = vitória "+m.home+"\nX = empate\n2 = vitória "+m.away+"\nB = ambas marcam\nG = mais de 2.5 golos");
@@ -410,12 +419,14 @@ function multiHtml(up){
  pick(risk,used2,7,58);
  var odd=function(a){return a.reduce(function(v,s){return v*s.fair},1)};
  var prob=function(a){return Math.round(a.reduce(function(v,s){return v*s.p/100},1)*100)};
- var block=function(title,arr){
+ var block=function(title,arr,key){
+  window.__mult=window.__mult||{};window.__mult[key]=arr.map(function(s){return{id:s.m.id,home:s.m.home,away:s.m.away,kind:s.kind==="res"?(s.t.indexOf(s.m.home)>=0?"1":"2"):s.kind==="btts"?"btts":"o25",t:s.t}});
   return '<div class="mb"><h4>'+title+' · odd justa '+odd(arr).toFixed(2)+' · '+prob(arr)+'%</h4>'
-   +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.t)+'</b></span><span class="ve">'+s.p+'%</span></div>'}).join("")+'</div>';
+   +arr.map(function(s){return '<div class="vr"><span>'+esc(s.m.home)+' x '+esc(s.m.away)+' · <b>'+esc(s.t)+'</b></span><span class="ve">'+s.p+'%</span></div>'}).join("")
+   +'<button class="sh betmult" data-k="'+key+'" style="margin-top:8px">💶 Apostei nesta múltipla</button></div>';
  };
- var body=block("🛡️ Segura ("+safe.length+" seleções)",safe);
- if(risk.length>safe.length)body+=block("🚀 De risco ("+risk.length+" seleções)",risk);
+ var body=block("🛡️ Segura ("+safe.length+" seleções)",safe,"safe");
+ if(risk.length>safe.length)body+=block("🚀 De risco ("+risk.length+" seleções)",risk,"risk");
  body+='<div class="vn">Vitórias de favoritos, ambas marcam e mais de 2.5 golos. Uma seleção por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div>';
  return '<div class="tod"><details class="det" style="margin:0"><summary style="font-size:17px;font-weight:800;text-align:left">🎲 Múltiplas do dia</summary>'+body+"</details></div>";
 }
