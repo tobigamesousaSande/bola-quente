@@ -226,14 +226,16 @@ function betState(b){
 function renderBets(){
  var b=bets(),el=$("betsL");if(!el)return;
  if(!b.length){el.innerHTML="";return}
- var lucro=0,abertas=0;
+ var lucro=0,abertas=0,meses={};
  var rows=b.slice().reverse().map(function(x,i){
   var st=betState(x),ret=x.stake*x.odd;
-  if(st==="won")lucro+=ret-x.stake;else if(st==="lost")lucro-=x.stake;else abertas++;
+  var pl=st==="won"?ret-x.stake:st==="lost"?-x.stake:0;
+  lucro+=pl;if(st==="open")abertas++;
+  if(x.at&&st!=="open"){var mk=new Date(x.at).toLocaleDateString("pt-PT",{month:"long",year:"numeric"});meses[mk]=(meses[mk]||0)+pl}
   var badge=st==="won"?"✅ +"+(ret-x.stake).toFixed(2)+"€":st==="lost"?"❌ -"+x.stake.toFixed(2)+"€":"⌛ em aberto";
   return '<div class="vr"><span>'+x.sels.map(function(s){return esc(s.home)+" x "+esc(s.away)+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small></span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'">✕</button></span></div>';
  }).join("");
- el.innerHTML='<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
+ el.innerHTML='<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
 }
 document.addEventListener("click",function(e){
  var d=e.target.closest(".delbet");
@@ -247,7 +249,7 @@ document.addEventListener("click",function(e){
  var stake=parseFloat((prompt("Quanto apostaste (€)?","0.50")||"").replace(",","."));
  var odd=parseFloat((prompt("Odd da casa?","")||"").replace(",","."));
  if(!(stake>0)||!(odd>1)){alert("Stake ou odd inválida.");return}
- var b=bets();b.push({stake:stake,odd:odd,sels:[{id:m.id,home:m.home,away:m.away,kind:kind,t:t}]});
+ var b=bets();b.push({at:Date.now(),stake:stake,odd:odd,sels:[{id:m.id,home:m.home,away:m.away,kind:kind,t:t}]});
  saveBets(b);renderBets();alert("Aposta registada ✅");
 });
 function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(function(D){
