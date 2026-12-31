@@ -267,7 +267,7 @@ function teamPage(n){
  var mine=(N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1}).slice(0,6);
  $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+'</p>'
   +(form?'<div class="xg fm">Forma '+fm(form)+"</div>":"")
-  +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):(NX[n]?'<h2>Próximo jogo</h2><div class="hw"><span>'+esc(NX[n].home)+" x "+esc(NX[n].away)+" · "+new Date(NX[n].utc).toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" "+hr(NX[n].utc)+"</span></div>":""))
+  +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):(NX[n]?'<h2>Próximo jogo</h2><div class="hw"><span>'+esc(NX[n].home)+" x "+esc(NX[n].away)+" · "+esc(NX[n].league||"")+" · "+new Date(NX[n].utc).toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" "+hr(NX[n].utc)+"</span></div>":""))
   +(recent.length?"<h2>Últimos jogos</h2>"+resultLines(recent,n):fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"")
   +(inj.length?"<h2>🩹 Lesões e baixas</h2>"+newsList(inj):"")
   +(mine.length?"<h2>Notícias</h2>"+newsList(mine):"");
