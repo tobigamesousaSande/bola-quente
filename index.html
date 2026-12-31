@@ -208,7 +208,7 @@ $("inst").onclick=function(){if(dp){dp.prompt();dp=null;$("inst").hidden=true}el
       for (i = 0; i < M.length; i++) if (M[i].rec) { r = M[i].rec; break; }
       if (!r || !r.n) return '<div class="rc"><h3>📈 Registo de acertos</h3><small>Ainda sem jogos suficientes para avaliar.</small></div>';
       var rows = ["Resultado", "Golos", "Ambas marcam"].map(function (k) { return '<div class="rw"><span>' + k + "</span><b>" + pc(r.cats[k]) + "</b></div>"; }).join("");
-      return '<div class="rc"><h3>📈 Registo de acertos · últimos ' + r.days + " dias</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div><small>" + r.n + " jogos avaliados. Cada jogo foi recalculado só com os dados anteriores a ele. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
+      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div><small>" + r.n + " jogos avaliados. Cada jogo foi recalculado só com os dados anteriores a ele. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
     };
     window.card = function (m, withTip) {
       var live = isLive(m), fin = m.status === "FINISHED", mid;
