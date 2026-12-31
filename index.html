@@ -333,9 +333,10 @@ document.addEventListener("toggle",function(e){
 },true);
 
 function multiHtml(up){
- var sels=[];
+ var sels=[],hoje=new Date().toDateString();
  up.forEach(function(m){
   if(!m.prob)return;
+  if(new Date(m.utc).toDateString()!==hoje)return; // so jogos de hoje
   var p=m.prob;
   // vitoria do favorito forte
   if(p[0]>=55&&p[0]<=85)sels.push({m:m,t:"Vitória do "+m.home,p:Math.round(p[0]),fair:100/p[0],kind:"res"});
