@@ -369,7 +369,7 @@ function multiHtml(up){
  var body=block("🛡️ Segura ("+safe.length+" seleções)",safe);
  if(risk.length>safe.length)body+=block("🚀 De risco ("+risk.length+" seleções)",risk);
  body+='<div class="vn">Vitórias de favoritos, ambas marcam e mais de 2.5 golos. Uma seleção por jogo. A odd é a justa do modelo: compara com a da tua casa antes de apostar. Sem garantia nenhuma.</div>';
- return '<div class="tod"><details class="det" style="margin:0"><summary style="font-size:17px;font-weight:800">🎲 Múltiplas do dia · segura '+odd(safe).toFixed(2)+(risk.length>safe.length?' · risco '+odd(risk).toFixed(2):"")+'</summary>'+body+"</details></div>";
+ return '<div class="tod"><details class="det" style="margin:0"><summary style="font-size:17px;font-weight:800;text-align:left">🎲 Múltiplas do dia</summary>'+body+"</details></div>";
 }
 
 function posOf(n){
