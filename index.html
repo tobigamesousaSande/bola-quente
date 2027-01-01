@@ -692,16 +692,17 @@ function matchPage(m){
   }
   return b(home)+" "+hs+"–"+as+" "+b(away)+tag;
  };
- var lines=function(a,team){return a&&a.length?a.map(function(s){return '<div class="hw"><span>'+fmt(s,team)+'</span></div>'}).join(""):'<div class="hw"><span>Sem dados.</span></div>'};
+ var lines=function(a,team){return a&&a.length?a.map(function(s){return '<div class="hw"><span>'+fmt(s,team)+'</span></div>'}).join(""):""};
+ var sec=function(t,a,team){var l=lines(a,team);return l?'<h2>'+t+'</h2>'+l:""};
  var inj=injNews(m.home).concat(injNews(m.away));
  var html='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'
   +'<h3>'+esc(m.home)+' x '+esc(m.away)+'</h3>'
   +'<p class="sub">'+esc(m.l||m.comp||"")+' · '+hr(m.utc)+'</p>'
   +'<p class="sub">'+esc(m.home)+': '+esc(posOf(m.home)||"—")+'<br>'+esc(m.away)+': '+esc(posOf(m.away)||"—")+'</p>'
   +(m.prob?card(m,true):"")
-  +'<h2>Confrontos diretos</h2>'+lines(m.h2hl)
-  +'<h2>Últimos jogos · '+esc(m.home)+'</h2>'+lines(m.rh,m.home)
-  +'<h2>Últimos jogos · '+esc(m.away)+'</h2>'+lines(m.ra,m.away)
+  +sec('Confrontos diretos',m.h2hl)
+  +sec('Últimos jogos · '+esc(m.home),m.rh,m.home)
+  +sec('Últimos jogos · '+esc(m.away),m.ra,m.away)
   +(inj.length?'<h2>🩹 Lesões e baixas (notícias)</h2>'+newsList(inj):"");
  $("sheet").innerHTML=html;
  $("modal").classList.add("on");
@@ -798,13 +799,14 @@ function resultLines(a,team){
       else if (live) mid = '<div class="sc lv">' + m.hs + " – " + m.as + '<small class="lv">AO VIVO</small></div>';
       else mid = '<div class="sc t">' + hr(m.utc) + "</div>";
       var p = m.prob, extra = "";
+      if (withTip && !p && !live && !fin) extra = '<div class="xg">Probabilidades a atualizar…</div>';
       if (withTip && p && !live) {
         extra = '<div class="bar"><i class="b1" style="width:' + p[0] + '%"></i><i class="bx" style="width:' + p[1] + '%"></i><i class="b2" style="width:' + p[2] + '%"></i></div><div class="pl"><span>1 · ' + Math.round(p[0]) + "%</span><span>X · " + Math.round(p[1]) + "%</span><span>2 · " + Math.round(p[2]) + "%</span></div>";
         if (m.xg) extra += '<div class="xg">xG ' + m.xg[0].toFixed(1) + " – " + m.xg[1].toFixed(1) + (m.odds ? " · Mercado " + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join("/") + (m.edge && m.edge[0] >= 5 ? ' · <b style="color:#ffa028">valor no 1 (+' + m.edge[0] + "%)</b>" : m.edge && m.edge[2] >= 5 ? ' · <b style="color:#ffa028">valor no 2 (+' + m.edge[2] + "%)</b>" : "") : "") + (m.inj ? " · 🩹 baixas " + m.inj[0] + "–" + m.inj[1] : "") + "</div>";
 
         if (m.fh || m.fa) extra += '<div class="xg fm">' + esc(m.home.split(" ")[0]) + " " + fm(m.fh) + "·" + esc(m.away.split(" ")[0]) + " " + fm(m.fa) + "</div>";
         if (m.h2h) extra += '<div class="xg">Último confronto: ' + esc(m.h2h) + "</div>";
-        extra += '<div class="act"><div class="actrow"><details class="det"><summary>📊 Mercados e odds justas</summary></details><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div><div class="mk" hidden>' + resHtml(m) + goalsHtml(m) + bttsHtml(m) + "</div></div>";
+        extra += '<div class="act"><div class="actrow"><details class="det"><summary>📊 Mercados e odds justas</summary></details><button class="sh bet" data-i="' + m.id + '">💶 Apostei</button><button class="sh" data-i="' + m.id + '">↗ Partilhar</button></div><div class="mk" hidden>' + resHtml(m) + goalsHtml(m) + bttsHtml(m) + "</div></div>";
         if (m.tips) extra += '<div class="tps">' + m.tips.filter(function (t) { return false; }).map(function (t) { return '<div class="tp" style="--p:' + t.p + '%"><b>' + esc(t.k) + "</b><span>" + esc(t.t) + '</span><span class="pc">' + t.p + "%</span></div>"; }).join("") + "</div>";
       }
       return '<div class="m' + (live ? " hot" : "") + (isFav(m) ? " fv" : "") + '" data-mid="' + m.id + '"><div class="lg">' + (isFav(m) ? "⭐ " : "") + esc(m.l) + '</div><div class="g">' + team(m.home,m.hc) + mid + team(m.away,m.ac) + "</div>" + extra + "</div>";

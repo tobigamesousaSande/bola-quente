@@ -14,7 +14,7 @@ function refresh(prev) {
         // Uma versao degradada (sem probabilidades) nunca substitui
         // uma boa que ja esteja em cache.
         if (hasProb(fresh) || !hasProb(prev)) {
-          await store.cacheSet("matches-v11", { at: Date.now(), data: fresh }, 3600);
+          await store.cacheSet("matches-v11", { at: Date.now(), data: fresh }, 86400);
         }
         return fresh;
       })
