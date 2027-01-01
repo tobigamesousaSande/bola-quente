@@ -381,10 +381,14 @@ function teamPage(n){
  var fin=ms.filter(function(m){return m.status==="FINISHED"}).sort(function(a,b){return a.utc<b.utc?1:-1}),
      up=ms.filter(function(m){return m.status!=="FINISHED"}).sort(function(a,b){return a.utc<b.utc?-1:1});
  var crestUrl="";ms.forEach(function(m){if(m.home===n&&m.hc)crestUrl=m.hc;if(m.away===n&&m.ac)crestUrl=m.ac});
+ if(!crestUrl)Object.keys(S||{}).forEach(function(k){((S[k]&&S[k].table)||[]).forEach(function(r){if(r.t===n&&r.c)crestUrl=r.c})});
  var pos="";
  pos=posOf(n);
  var any=ms[0]||{};
+ // Sem jogo na janela de 7 dias (ex. Bundesliga em pausa) nao ha rh/ra:
+ // usar os ultimos jogos da epoca que /api/next traz em _recent.
  var recent=(any.home===n?any.rh:any.ra)||[];
+ if(!recent.length&&NX._recent&&NX._recent[n])recent=NX._recent[n];
  var form=recent.slice(0,5).map(function(s){
    var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);if(!m2)return "";
    var gf=m2[1]===n?+m2[2]:+m2[3],ga=m2[1]===n?+m2[3]:+m2[2];

@@ -5,9 +5,48 @@ const B = "https://api.football-data.org/v4";
 const H = { "X-Auth-Token": process.env.FOOTBALL_DATA_KEY || "" };
 const day = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);
 
+// Ultimos 5 jogos de cada equipa a partir dos resultados da epoca
+// inteira, nao so da janela de 7 dias: numa pausa (ex. Bundesliga no
+// inverno) a janela nao tem jogos terminados e a pagina da equipa
+// ficava sem forma nem ultimos jogos. Reutiliza a cache "fin2:" que o
+// modelo ja mantem; so vai a fonte (sequencial, com retry no 429) se
+// a cache estiver fria.
+async function recentByTeam() {
+  const out = {};
+  for (const c of C.filter((x) => x !== "CL")) {
+    try {
+      let d = await store.cacheGet("fin2:" + c);
+      if (!d || !d.matches) {
+        for (let i = 0; i < 3; i++) {
+          const r = await fetch(`${B}/competitions/${c}/matches?status=FINISHED`, { headers: H });
+          if (r.status === 429) { await new Promise((res) => setTimeout(res, 8000)); continue; }
+          if (!r.ok) throw new Error(r.status);
+          d = await r.json();
+          break;
+        }
+        if (!d || !d.matches) continue;
+        await store.cacheSet("fin2:" + c, d, 6 * 3600);
+      }
+      const F = d.matches
+        .filter((x) => x.score && x.score.fullTime && x.score.fullTime.home != null)
+        .sort((a, b) => (a.utcDate < b.utcDate ? 1 : -1));
+      F.forEach((x) => {
+        const hn = x.homeTeam.shortName || x.homeTeam.name;
+        const an = x.awayTeam.shortName || x.awayTeam.name;
+        const line = `${hn} ${x.score.fullTime.home}–${x.score.fullTime.away} ${an}`;
+        [hn, an].forEach((t) => {
+          const list = (out[t] = out[t] || []);
+          if (list.length < 5) list.push(line);
+        });
+      });
+    } catch (e) {}
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
-  const cached = await store.cacheGet("next-v4");
+  const cached = await store.cacheGet("next-v5");
   if (cached && cached.at && Date.now() - cached.at < 6 * 3600e3) {
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(cached.data));
@@ -61,7 +100,8 @@ module.exports = async (req, res) => {
       list.sort((a, b) => (a.utc < b.utc ? -1 : 1));
       list.splice(8);
     });
-    await store.cacheSet("next-v4", { at: Date.now(), data: out }, 86400);
+    out._recent = await recentByTeam();
+    await store.cacheSet("next-v5", { at: Date.now(), data: out }, 86400);
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(out));
   } catch (e) {
