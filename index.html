@@ -617,36 +617,52 @@ document.addEventListener("toggle",function(e){
 },true);
 
 function multiHtml(up){
+ // Escolhe como o Muse escolhe na conversa, nao so pela % mais alta:
+ // preco da casa, favorito contra grande, baixas proprias e desconfiar
+ // de ambas marcam / +2.5 com % exageradas (mercado da ~63 onde diz 76).
+ var BIG=["man united","liverpool","arsenal","man city","chelsea","tottenham","real madrid","barça","barcelona","atlético","atleti","bayern","dortmund","psg","paris","inter","milan","juventus","napoli","porto","benfica","sporting"];
+ var isBig=function(n){n=(n||"").toLowerCase();return BIG.some(function(b){return n.indexOf(b)>-1})};
  var sels=[],hoje=new Date().toDateString();
  up.forEach(function(m){
   if(!m.prob)return;
   if(new Date(m.utc).toDateString()!==hoje)return; // so jogos de hoje
-  var p=m.prob;
-  // vitoria do favorito forte
-  if(p[0]>=55&&p[0]<=85)sels.push({m:m,t:"Vitória do "+m.home,p:Math.round(p[0]),fair:100/p[0],kind:"res"});
-  if(p[2]>=55&&p[2]<=85)sels.push({m:m,t:"Vitória do "+m.away,p:Math.round(p[2]),fair:100/p[2],kind:"res"});
-  // ambas marcam
-  if(m.btts!=null&&m.btts>=58&&m.btts<=78)sels.push({m:m,t:"Ambas marcam: Sim",p:m.btts,fair:100/m.btts,kind:"btts"});
-  // mais de 2.5, so ate 75%: acima disso o modelo esta a exagerar
-  if(m.goals&&m.goals.o25>=58&&m.goals.o25<=75)sels.push({m:m,t:"Mais de 2.5 golos",p:m.goals.o25,fair:100/m.goals.o25,kind:"goals"});
+  var p=m.prob,inj=m.inj||[0,0];
+  [[0,m.home,m.away],[2,m.away,m.home]].forEach(function(x){
+   var i=x[0],team=x[1],opp=x[2];
+   if(p[i]<55||p[i]>85)return;
+   var pr=Math.round(p[i]),score=pr+6;
+   if(m.odds){
+    var mo=m.odds[i===0?0:2];
+    // casa paga muito menos que o justo e nao e ancora forte: fora
+    // (ex.: Liverpool 61% a 1.24, com 9 baixas)
+    if(mo&&100/mo-pr>15&&pr<65)return;
+    if(mo)score+=Math.max(-6,Math.min(6,(mo/(100/p[i])-1)*25)); // valor no preco
+   }
+   if(isBig(opp)&&!isBig(team))score-=10; // favorito contra grande e mais arriscado
+   if(inj[i===0?0:1]>=8)score-=6;        // muitas baixas proprias
+   sels.push({m:m,t:"Vitória do "+team,p:pr,fair:100/p[i],kind:"res",score:score});
+  });
+  if(m.btts!=null&&m.btts>=58&&m.btts<=78)
+   sels.push({m:m,t:"Ambas marcam: Sim",p:m.btts,fair:100/m.btts,kind:"btts",score:Math.min(m.btts,66)});
+  if(m.goals&&m.goals.o25>=58&&m.goals.o25<=75)
+   sels.push({m:m,t:"Mais de 2.5 golos",p:m.goals.o25,fair:100/m.goals.o25,kind:"goals",score:Math.min(m.goals.o25,67)});
  });
- sels.sort(function(a,b){return (b.p+(b.kind==="res"?6:0))-(a.p+(a.kind==="res"?6:0))});
- var pick=function(arr,used,max,minP){
-  var cap=max<=4?2:3;
+ sels.sort(function(a,b){return b.score-a.score});
+ var pick=function(arr,used,max){
+  var caps=max<=4?{res:3,btts:1,goals:1}:{res:5,btts:2,goals:2};
   var count={};arr.forEach(function(s){count[s.kind]=(count[s.kind]||0)+1});
   sels.forEach(function(s){
-   if(arr.length>=max||used[s.m.id]||s.p<minP)return;
-   if((count[s.kind]||0)>=cap)return;
+   if(arr.length>=max||used[s.m.id])return;
+   if((count[s.kind]||0)>=caps[s.kind])return;
    arr.push(s);used[s.m.id]=1;count[s.kind]=(count[s.kind]||0)+1;
   });
  };
  var used={},safe=[];
- pick(safe,used,4,62);
- if(safe.length<3){safe=[];used={};pick(safe,used,4,58)}
+ pick(safe,used,4);
  if(safe.length<3)return"";
  var risk=safe.slice(),used2={};
  risk.forEach(function(s){used2[s.m.id]=1});
- pick(risk,used2,7,58);
+ pick(risk,used2,7);
  var odd=function(a){return a.reduce(function(v,s){return v*s.fair},1)};
  var prob=function(a){return Math.round(a.reduce(function(v,s){return v*s.p/100},1)*100)};
  var block=function(title,arr,key){
