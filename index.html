@@ -331,6 +331,7 @@ function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(f
   if(m.odds)m.odds=m.odds.map(function(x){return x==null?null:num(x)});
   if(m.edge)m.edge=m.edge.map(num);
   if(m.btts!=null)m.btts=num(m.btts);
+  if(m.inj)m.inj=m.inj.map(num);
   if(m.goals){m.goals.o15=num(m.goals.o15);m.goals.o25=num(m.goals.o25);m.goals.o35=num(m.goals.o35)}
   if(m.tips)m.tips.forEach(function(t){t.p=num(t.p)});
   if(m.rec&&m.rec.hist)m.rec.hist.forEach(function(h){h.hs=num(h.hs);h.as=num(h.as)});
@@ -390,11 +391,28 @@ function teamPage(n){
    return gf>ga?"V":gf<ga?"D":"E";
  }).join("");
  var inj=injNews(n);
+ // Calendario completo: jogos da janela principal (7 dias) + /api/next
+ // (10 dias, ligas e tacas manuais), sem duplicados, linhas leves.
+ var cal=[],seenCal={};
+ function addCal(utc,home,away,league){
+  var key=(home+"|"+away+"|"+String(utc).slice(0,10)).toLowerCase();
+  if(seenCal[key]||Date.parse(utc)<Date.now()-3*3600e3)return;
+  seenCal[key]=1;cal.push({utc:utc,home:home,away:away,league:lname(league||"")});
+ }
+ up.forEach(function(m){addCal(m.utc,m.home,m.away,m.l||m.comp)});
+ (Array.isArray(NX[n])?NX[n]:NX[n]?[NX[n]]:[]).forEach(function(g){addCal(g.utc,g.home,g.away,g.league)});
+ cal.sort(function(a,b){return a.utc<b.utc?-1:1});
+ var calHtml=cal.length?"<h2>Próximos jogos</h2>"+cal.slice(0,8).map(function(g){
+  var d=new Date(g.utc);
+  var when=d.toLocaleDateString("pt-PT",{weekday:"short",day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
+  var b=function(t){return t===n?"<b>"+esc(t)+"</b>":esc(t)};
+  return '<div class="hw"><span>'+b(g.home)+" x "+b(g.away)+'<br><small style="color:#8aa196">'+esc(when)+(g.league?" · "+esc(g.league):"")+"</small></span></div>";
+ }).join(""):"";
  var k=fkey(n);
  var mine=(N||[]).filter(function(x){return x.title.toLowerCase().indexOf(k)>-1}).slice(0,6);
  $("sheet").innerHTML='<button class="x" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">✕</button>'+(crestUrl?'<img class="cri" src="'+esc(crestUrl)+'" alt="">':"")+'<h3>'+esc(n)+'</h3><p class="sub">'+esc(pos||"")+'</p>'
   +(form?'<div class="xg fm">Forma '+fm(form)+"</div>":"")
-  +(up.length?"<h2>Próximos jogos</h2>"+up.map(function(m){return card(m,true)}).join(""):(NX[n]?'<h2>Próximo jogo</h2><div class="hw"><span>'+esc(NX[n].home)+" x "+esc(NX[n].away)+" · "+esc(NX[n].league||"")+" · "+new Date(NX[n].utc).toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" "+hr(NX[n].utc)+"</span></div>":""))
+  +calHtml
   +(recent.length?"<h2>Últimos jogos</h2>"+resultLines(recent,n):fin.length?"<h2>Resultados</h2>"+fin.map(function(m){return card(m,false)}).join(""):"")
   +(inj.length?"<h2>🩹 Lesões e baixas</h2>"+newsList(inj):"")
   +(mine.length?"<h2>Notícias</h2>"+newsList(mine):"");
@@ -615,7 +633,7 @@ function resultLines(a,team){
     var recHtml = function () {
       var r = null, i;
       for (i = 0; i < M.length; i++) if (M[i].rec) { r = M[i].rec; break; }
-      if (!r || !r.n) return '<div class="rc"><h3>📈 Registo de acertos</h3><small>Ainda sem jogos suficientes para avaliar.</small></div>';
+      if (!r) return '<div class="rc"><h3>📈 Registo de acertos</h3><small>Ainda sem jogos suficientes para avaliar.</small></div>';
       var rows = ["Resultado", "Golos", "Ambas marcam"].map(function (k) { return '<div class="rw"><span>' + k + "</span><b>" + pc(r.cats[k]) + "</b></div>"; }).join("");
       var hist = "";
       if (r.hist && r.hist.length) {
@@ -624,7 +642,10 @@ function resultLines(a,team){
         }).join("") + "</div>";
       }
       var valRow = r.val && r.val.n ? '<div class="rw"><span>💰 Valor (1 unidade por dica)</span><b style="color:' + (r.val.profit >= 0 ? "#39ff88" : "#ff5a4d") + '">' + (r.val.profit >= 0 ? "+" : "") + r.val.profit.toFixed(2) + " un. (" + r.val.h + "/" + r.val.n + ")</b></div>" : "";
-      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div>" + valRow + hist + "<small>" + r.n + " jogos avaliados. Um modelo simples falha muitas vezes: não são garantias.</small></div>";
+      var note = r.real
+        ? r.n + " jogos avaliados" + (r.missing ? " · faltam " + r.missing + " para " + (r.target || 30) : "") + (r.pending ? " · " + r.pending + " dicas guardadas à espera de resultado" : "") + ". Um modelo simples falha muitas vezes: não são garantias."
+        : r.n + " jogos avaliados. Um modelo simples falha muitas vezes: não são garantias.";
+      return '<div class="rc"><h3>📈 Registo de acertos' + (r.real ? " · dicas guardadas antes dos jogos" : " · últimos " + r.days + " dias") + "</h3>" + rows + '<div class="rw"><span>Dicas com 70%+ de confiança</span><b>' + pc(r.hi) + "</b></div>" + valRow + hist + "<small>" + note + "</small></div>";
     };
     window.card = function (m, withTip) {
       var live = isLive(m), fin = m.status === "FINISHED", mid;
@@ -634,7 +655,7 @@ function resultLines(a,team){
       var p = m.prob, extra = "";
       if (withTip && p && !live) {
         extra = '<div class="bar"><i class="b1" style="width:' + p[0] + '%"></i><i class="bx" style="width:' + p[1] + '%"></i><i class="b2" style="width:' + p[2] + '%"></i></div><div class="pl"><span>1 · ' + Math.round(p[0]) + "%</span><span>X · " + Math.round(p[1]) + "%</span><span>2 · " + Math.round(p[2]) + "%</span></div>";
-        if (m.xg) extra += '<div class="xg">xG ' + m.xg[0].toFixed(1) + " – " + m.xg[1].toFixed(1) + (m.odds ? " · Mercado " + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join("/") + (m.edge && m.edge[0] >= 5 ? ' · <b style="color:#ffa028">valor no 1 (+' + m.edge[0] + "%)</b>" : m.edge && m.edge[2] >= 5 ? ' · <b style="color:#ffa028">valor no 2 (+' + m.edge[2] + "%)</b>" : "") : "") + "</div>";
+        if (m.xg) extra += '<div class="xg">xG ' + m.xg[0].toFixed(1) + " – " + m.xg[1].toFixed(1) + (m.odds ? " · Mercado " + m.odds.map(function (x) { return x ? x.toFixed(2) : "-"; }).join("/") + (m.edge && m.edge[0] >= 5 ? ' · <b style="color:#ffa028">valor no 1 (+' + m.edge[0] + "%)</b>" : m.edge && m.edge[2] >= 5 ? ' · <b style="color:#ffa028">valor no 2 (+' + m.edge[2] + "%)</b>" : "") : "") + (m.inj ? " · 🩹 baixas " + m.inj[0] + "–" + m.inj[1] : "") + "</div>";
 
         if (m.fh || m.fa) extra += '<div class="xg fm">' + esc(m.home.split(" ")[0]) + " " + fm(m.fh) + "·" + esc(m.away.split(" ")[0]) + " " + fm(m.fa) + "</div>";
         if (m.h2h) extra += '<div class="xg">Último confronto: ' + esc(m.h2h) + "</div>";

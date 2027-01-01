@@ -7,7 +7,7 @@ const day = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
-  const cached = await store.cacheGet("next-v3");
+  const cached = await store.cacheGet("next-v4");
   if (cached && cached.at && Date.now() - cached.at < 6 * 3600e3) {
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(cached.data));
@@ -36,8 +36,10 @@ module.exports = async (req, res) => {
           away: m.awayTeam.shortName || m.awayTeam.name,
           league: m.competition.name,
         };
+        // Calendario completo da janela de 10 dias por equipa, nao so
+        // o jogo seguinte (pagina da equipa mostra todos).
         [line.home, line.away].forEach((t) => {
-          if (!out[t]) out[t] = line;
+          (out[t] = out[t] || []).push(line);
         });
       });
     // Taça da Liga: a fonte gratuita não a tem. Jogos confirmados à mão.
@@ -50,10 +52,16 @@ module.exports = async (req, res) => {
     manual.forEach((g) => {
       if (new Date(g.utc) < new Date()) return;
       [g.home, g.away].forEach((t) => {
-        if (!out[t] || g.utc < out[t].utc) out[t] = g;
+        const list = (out[t] = out[t] || []);
+        const dup = list.some((x) => x.home === g.home && x.away === g.away && x.utc.slice(0, 10) === g.utc.slice(0, 10));
+        if (!dup) list.push(g);
       });
     });
-    await store.cacheSet("next-v3", { at: Date.now(), data: out }, 86400);
+    Object.values(out).forEach((list) => {
+      list.sort((a, b) => (a.utc < b.utc ? -1 : 1));
+      list.splice(8);
+    });
+    await store.cacheSet("next-v4", { at: Date.now(), data: out }, 86400);
     res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
     res.end(JSON.stringify(out));
   } catch (e) {

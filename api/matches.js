@@ -14,7 +14,7 @@ function refresh(prev) {
         // Uma versao degradada (sem probabilidades) nunca substitui
         // uma boa que ja esteja em cache.
         if (hasProb(fresh) || !hasProb(prev)) {
-          await store.cacheSet("matches-v10", { at: Date.now(), data: fresh }, 3600);
+          await store.cacheSet("matches-v11", { at: Date.now(), data: fresh }, 3600);
         }
         return fresh;
       })
@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
-  const cached = await store.cacheGet("matches-v10");
+  const cached = await store.cacheGet("matches-v11");
   if (cached && cached.at && Date.now() - cached.at < 120000) {
     res.setHeader("Cache-Control", CC);
     res.end(JSON.stringify(cached.data));
@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
   if (!mine) {
     for (let i = 0; i < 8; i++) {
       await sleep(500);
-      const c = await store.cacheGet("matches-v10");
+      const c = await store.cacheGet("matches-v11");
       if (c && c.data) {
         res.setHeader("Cache-Control", CC);
         res.end(JSON.stringify(c.data));
