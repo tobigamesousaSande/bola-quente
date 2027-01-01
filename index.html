@@ -232,6 +232,62 @@ document.addEventListener("click",function(e){var b=e.target.closest(".sh");if(!
 // --- Registo das minhas apostas (guardado so neste telemovel) ---
 function bets(){try{return JSON.parse(sg("bq_bets")||"[]")}catch(e){return[]}}
 function saveBets(b){ss("bq_bets",JSON.stringify(b))}
+// Exportar/importar o registo (ficheiro JSON, tudo no telemovel, sem servidor)
+function exportBets(){
+ var b=bets();
+ if(!b.length){alert("Ainda não tens apostas registadas para exportar.");return}
+ var seen={};try{seen=JSON.parse(sg("bq_seen")||"{}")}catch(e){}
+ var dados={app:"bola-quente",tipo:"registo-apostas",versao:1,exportadoEm:new Date().toISOString(),apostas:b,vistos:seen};
+ var nome="bola-quente-apostas-"+new Date().toISOString().slice(0,10)+".json";
+ var blob=new Blob([JSON.stringify(dados,null,2)],{type:"application/json"});
+ var ficheiro=null;
+ try{ficheiro=new File([blob],nome,{type:"application/json"})}catch(e){}
+ if(ficheiro&&navigator.canShare&&navigator.canShare({files:[ficheiro]})){
+  navigator.share({files:[ficheiro],title:"Registo de apostas Bola Quente"}).catch(function(){});
+  return;
+ }
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+}
+function apostaValida(x){
+ if(!x||typeof x!=="object")return false;
+ if(!(Number(x.stake)>0)||!(Number(x.odd)>1))return false;
+ if(!Array.isArray(x.sels)||!x.sels.length||x.sels.length>50)return false;
+ return x.sels.every(function(s){
+  return s&&typeof s==="object"&&s.id!=null&&typeof s.home==="string"&&typeof s.away==="string"&&typeof s.t==="string"&&["1","X","2","btts","o25"].indexOf(s.kind)>=0;
+ });
+}
+function importBets(ficheiro){
+ if(!ficheiro)return;
+ if(ficheiro.size>2000000){alert("Ficheiro demasiado grande. Não foi importado nada.");return}
+ ficheiro.text().then(function(txt){
+  var dados;
+  try{dados=JSON.parse(txt)}catch(e){alert("Ficheiro inválido: não é JSON. O registo atual ficou como estava.");return}
+  var lista=Array.isArray(dados)?dados:(dados&&dados.app==="bola-quente"&&dados.tipo==="registo-apostas"?dados.apostas:null);
+  if(!Array.isArray(lista)||lista.length>5000||!lista.every(apostaValida)){
+   alert("Ficheiro inválido: não é um registo de apostas do Bola Quente. O registo atual ficou como estava.");return;
+  }
+  var atual=bets();
+  var pergunta=atual.length
+   ?"Substituir o registo atual ("+atual.length+" aposta"+(atual.length===1?"":"s")+") pelo do ficheiro ("+lista.length+" aposta"+(lista.length===1?"":"s")+")?"
+   :"Importar "+lista.length+" aposta"+(lista.length===1?"":"s")+" do ficheiro?";
+  if(!confirm(pergunta))return;
+  saveBets(lista);
+  if(dados&&dados.vistos&&typeof dados.vistos==="object"&&!Array.isArray(dados.vistos))ss("bq_seen",JSON.stringify(dados.vistos));
+  else ss("bq_seen","{}");
+  renderBets();
+  alert("Registo importado ✅ "+lista.length+" aposta"+(lista.length===1?"":"s")+".");
+ }).catch(function(){alert("Não foi possível ler o ficheiro. O registo atual ficou como estava.")});
+}
+var impInput=document.createElement("input");
+impInput.type="file";impInput.accept=".json,application/json";impInput.style.display="none";
+document.body.appendChild(impInput);
+impInput.addEventListener("change",function(){importBets(impInput.files[0]);impInput.value=""});
+document.addEventListener("click",function(e){
+ if(e.target.closest(".expbet")){exportBets();return}
+ if(e.target.closest(".impbet")){impInput.click();return}
+});
 function betState(b){
  var done=true,won=true;
  b.sels.forEach(function(s){
@@ -246,7 +302,7 @@ function betState(b){
 }
 function renderBets(){
  var b=bets(),el=$("betsL");if(!el)return;
- if(!b.length){el.innerHTML="";return}
+ if(!b.length){el.innerHTML='<div class="vn" style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px"><span>💶 As minhas apostas ficam guardadas só neste telemóvel.</span><button class="sh impbet" style="flex:none">⬆ Importar registo</button></div>';return}
  var seen={};try{seen=JSON.parse(sg("bq_seen")||"{}")}catch(e){}
  var avisos="";
  b.forEach(function(x,i){
@@ -295,7 +351,7 @@ function renderBets(){
    }
    return mark+" "+esc(s.home)+" x "+esc(s.away)+score+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small>'+extra+'</span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'">✕</button></span></div>';
  }).join("");
- el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(fechadas?'<div class="vn">'+ganhas+'/'+fechadas+' múltiplas ganhas · maior vitória +'+maior.toFixed(2)+'€'+(seq>1?" · "+seq+(seqTipo==="won"?" vitórias seguidas 🔥":" derrotas seguidas"):"")+'</div>':"")+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Toca em 💶 Apostei num jogo para registar.</div></div></details></div>';
+ el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(fechadas?'<div class="vn">'+ganhas+'/'+fechadas+' múltiplas ganhas · maior vitória +'+maior.toFixed(2)+'€'+(seq>1?" · "+seq+(seqTipo==="won"?" vitórias seguidas 🔥":" derrotas seguidas"):"")+'</div>':"")+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Exporta de vez em quando para não perderes o registo se mudares de telemóvel.</div><div style="display:flex;gap:8px;margin-top:8px"><button class="sh expbet">⬇ Exportar registo</button><button class="sh impbet">⬆ Importar registo</button></div></div></details></div>';
 }
 document.addEventListener("click",function(e){
  var sb=e.target.closest(".seenbet");
