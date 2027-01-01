@@ -174,7 +174,8 @@ function team(n,c){return'<div class="tm">'+(c?'<img class="cri" src="'+esc(c)+'
 function ic(u){try{var h=new URL(u).hostname;return'<img class="ic" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain='+esc(h)+'&sz=64" onerror="this.style.visibility=\'hidden\'">'}catch(e){return'<span class="ic"></span>'}}
 function isLive(m){return m.status==="IN_PLAY"||m.status==="PAUSED"}
 function lname(c){return c==="Primeira Liga"?"Liga Portugal":c==="Primera Division"?"La Liga":c==="UEFA Champions League"?"Champions League":c}
-var ORD=["Liga Portugal","Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Champions League"];
+var ORD=["Liga Portugal","Premier League","La Liga","Serie A","Bundesliga","Ligue 1"];
+var EXTRA=["Champions League","Liga Europa","Liga Conference","Taça de Portugal","Taça da Liga","FA Cup","Copa del Rey","Coppa Italia","DFB Pokal","Coupe de France"];
 var M=[],N=[],S={},NX={},fJ=sg("bq_fJ")||"all",fD=sg("bq_fD")||"all",fav=sg("bq_fav")||"";
 function isFav(m){return fav&&(m.home===fav||m.away===fav)?1:0}
 function group(list,fn){var g=[];list.forEach(function(m){var l=dayLabel(m.utc),x=g[g.length-1];if(!x||x.l!==l){x={l:l,a:[]};g.push(x)}x.a.push(m)});
@@ -183,6 +184,7 @@ function cur(list,f){return f==="all"||(f==="__fav"&&fav)||ORD.indexOf(f)>-1||li
 function flt(list,c){return list.filter(function(m){return c==="all"||(c==="__fav"?isFav(m):m.l===c)})}
 function chipsHtml(list,c){
  var ls=ORD.slice();
+ EXTRA.forEach(function(l){if(list.some(function(m){return m.l===l}))ls.push(l)});
  list.forEach(function(m){if(ls.indexOf(m.l)<0)ls.push(m.l)});
  var h=fav?'<button data-k="__fav"'+(c==="__fav"?' class="on"':"")+'>⭐ '+esc(fav)+'</button>':"";
  if(!ls.length&&!h)return"";
