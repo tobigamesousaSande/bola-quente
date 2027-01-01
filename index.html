@@ -145,17 +145,44 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 #tabL .tr:not(.h){cursor:pointer}
 body{-webkit-touch-callout:none}img{pointer-events:none}
 *{-webkit-user-select:none;user-select:none}input,select{-webkit-user-select:auto;user-select:auto}
+
+/* micro-animacoes uteis 2027-01-01 (reel pedromppinto): skeleton, pill glide, premir p/ confirmar, search expand, sheet */
+.sk{height:auto;padding:18px;border:1px solid var(--bd);background:linear-gradient(180deg,var(--card2),var(--card))}
+.skl,.skc{display:block;border-radius:99px;background:linear-gradient(90deg,#16211b 25%,#24382c 50%,#16211b 75%);background-size:200% 100%;animation:s 1.2s infinite}
+.skl{height:12px;margin:0 auto 14px}.skl.w40{width:40%;margin-left:0}.skl.w20{width:64px;height:22px}.skl.w60{width:60%}
+.skg{display:flex;align-items:center;justify-content:space-around;margin:4px 0 16px}.skc{width:52px;height:52px;border-radius:50%}
+nav div{position:relative}
+#navPill{position:absolute;bottom:0;left:0;width:22px;height:3px;border-radius:3px;background:var(--g);box-shadow:0 0 10px var(--g);transition:transform .35s cubic-bezier(.22,1,.36,1);pointer-events:none}
+nav button.on::after{display:none}
+.chips button{transition:transform .18s,background .18s,color .18s,border-color .18s}
+.chips button:active{transform:scale(.93)}
+.chips button.on{animation:chipPop .32s cubic-bezier(.22,1,.36,1)}
+@keyframes chipPop{0%{transform:scale(.92,1.08)}55%{transform:scale(1.07,.94)}100%{transform:scale(1)}}
+.bar i{transform-origin:left;animation:barIn .6s cubic-bezier(.22,1,.36,1)}
+@keyframes barIn{from{transform:scaleX(0)}}
+#q{transition:flex .3s cubic-bezier(.22,1,.36,1)}
+.tools select{transition:max-width .3s cubic-bezier(.22,1,.36,1)}
+.tools:focus-within #q{flex:2.4}
+.tools:focus-within select{max-width:34%}
+.modal.on{animation:fadeIn .2s}
+.sheet{animation:sheetUp .32s cubic-bezier(.22,1,.36,1)}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(28px);opacity:.4}}
+.delbet{position:relative;overflow:hidden;touch-action:none}
+.delbet::before{content:"";position:absolute;inset:0;width:0;background:rgba(255,90,77,.55)}
+.delbet.holding::before{width:100%;transition:width .65s linear}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<nav><div id="nav"><button class="on" data-s="res"><span>📊</span>Jogos</button><button data-s="dic"><span>🎯</span>Dicas</button><button data-s="tab"><span>🏆</span>Tabela</button><button data-s="tra"><span>🔁</span>Mercado</button><button data-s="foc"><span>🔥</span>Em foco</button></div></nav>
+<nav><div id="nav"><i id="navPill"></i><button class="on" data-s="res"><span>📊</span>Jogos</button><button data-s="dic"><span>🎯</span>Dicas</button><button data-s="tab"><span>🏆</span>Tabela</button><button data-s="tra"><span>🔁</span>Mercado</button><button data-s="foc"><span>🔥</span>Em foco</button></div></nav>
 <header><div><div class="logo">BOLA <b>QUENTE</b> ⚽</div><p class="sub">Resultados, dicas e notícias · <span id="upd">atualiza sozinho</span></p></div><div class="live" id="live"><i class="dot"></i>AO VIVO</div><div class="tools"><input id="q" type="search" placeholder="🔎 Procurar equipa…" autocomplete="off"><select id="fav"><option value="">⭐ A minha equipa</option></select><button class="ib" id="inst" hidden>📲 Instalar app</button></div></header>
 <main>
-<section id="res" class="on"><div class="chips" id="chipsJ" style="margin-top:16px"></div><div id="resL"><div class="sk"></div><div class="sk"></div></div></section>
-<section id="dic"><p class="sub" style="margin-top:14px">Estimativas estatísticas baseadas nos golos e na classificação de cada equipa. Não são garantias.</p><div id="betsL"></div><div class="chips" id="chipsD" style="margin-top:14px"></div><div id="dicL"><div class="sk"></div><div class="sk"></div></div></section>
-<section id="tab"><h2>Classificação</h2><div class="chips" id="chips"></div><div id="tabL"><div class="sk"></div></div></section>
-<section id="tra"><h2>Transferências</h2><div id="traL"><div class="sk"></div></div></section>
-<section id="foc"><h2>Em foco</h2><div id="focL"><div class="sk"></div><div class="sk"></div></div></section>
+<section id="res" class="on"><div class="chips" id="chipsJ" style="margin-top:16px"></div><div id="resL"><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div></div></section>
+<section id="dic"><p class="sub" style="margin-top:14px">Estimativas estatísticas baseadas nos golos e na classificação de cada equipa. Não são garantias.</p><div id="betsL"></div><div class="chips" id="chipsD" style="margin-top:14px"></div><div id="dicL"><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div></div></section>
+<section id="tab"><h2>Classificação</h2><div class="chips" id="chips"></div><div id="tabL"><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div></div></section>
+<section id="tra"><h2>Transferências</h2><div id="traL"><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div></div></section>
+<section id="foc"><h2>Em foco</h2><div id="focL"><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div><div class="sk" aria-hidden="true"><span class="skl w40"></span><div class="skg"><span class="skc"></span><span class="skl w20"></span><span class="skc"></span></div><span class="skl"></span><span class="skl w60"></span></div></div></section>
 <footer><p class="warn">O Bola Quente mostra os jogos do dia e previsões estatísticas de futebol — probabilidades 1X2, golos esperados (xG), ambas marcam, mais/menos golos e múltiplas do dia — para a Liga Portugal, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga dos Campeões e taças. As previsões são estimativas estatísticas, sem garantia de resultado. +18 · Apostar envolve risco de perda. Joga com responsabilidade e só com dinheiro que podes perder. As dicas são apenas informativas. Notícias: títulos e ligações das fontes originais.</p></footer>
 </main><div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <script>
@@ -349,15 +376,15 @@ function renderBets(){
     var ok=s.kind==="1"?m.hs>m.as:s.kind==="2"?m.as>m.hs:s.kind==="X"?m.hs===m.as:s.kind==="btts"?m.hs>0&&m.as>0:m.hs+m.as>2;
     mark=ok?"✅":"❌";
    }
-   return mark+" "+esc(s.home)+" x "+esc(s.away)+score+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small>'+extra+'</span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'">✕</button></span></div>';
+   return mark+" "+esc(s.home)+" x "+esc(s.away)+score+" · <b>"+esc(s.t)+"</b>"}).join("<br>")+'<br><small>'+x.stake.toFixed(2)+'€ @ '+x.odd.toFixed(2)+'</small>'+extra+'</span><span class="ve">'+badge+' <button class="sh delbet" data-i="'+(b.length-1-i)+'" title="Segura para apagar" aria-label="Segura para apagar esta aposta">✕</button></span></div>';
  }).join("");
- el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(fechadas?'<div class="vn">'+ganhas+'/'+fechadas+' múltiplas ganhas · maior vitória +'+maior.toFixed(2)+'€'+(seq>1?" · "+seq+(seqTipo==="won"?" vitórias seguidas 🔥":" derrotas seguidas"):"")+'</div>':"")+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Exporta de vez em quando para não perderes o registo se mudares de telemóvel.</div><div style="display:flex;gap:8px;margin-top:8px"><button class="sh expbet">⬇ Exportar registo</button><button class="sh impbet">⬆ Importar registo</button></div></div></details></div>';
+ el.innerHTML=avisos+'<div class="tod"><details class="det" style="margin:0" open><summary style="font-size:17px;font-weight:800;text-align:left">💶 As minhas apostas</summary><div class="mb"><h4>Lucro total: '+(lucro>=0?"+":"")+lucro.toFixed(2)+'€'+(abertas?" · "+abertas+" em aberto":"")+'</h4>'+rows+(fechadas?'<div class="vn">'+ganhas+'/'+fechadas+' múltiplas ganhas · maior vitória +'+maior.toFixed(2)+'€'+(seq>1?" · "+seq+(seqTipo==="won"?" vitórias seguidas 🔥":" derrotas seguidas"):"")+'</div>':"")+(Object.keys(meses).length?'<div class="vn">'+Object.keys(meses).map(function(k){return k+": <b>"+(meses[k]>=0?"+":"")+meses[k].toFixed(2)+"€</b>"}).join(" · ")+'</div>':"")+'<div class="vn">Guardado só neste telemóvel. Para apagar uma aposta, segura o ✕. Exporta de vez em quando para não perderes o registo se mudares de telemóvel.</div><div style="display:flex;gap:8px;margin-top:8px"><button class="sh expbet">⬇ Exportar registo</button><button class="sh impbet">⬆ Importar registo</button></div></div></details></div>';
 }
 document.addEventListener("click",function(e){
  var sb=e.target.closest(".seenbet");
  if(sb){var sn={};try{sn=JSON.parse(sg("bq_seen")||"{}")}catch(e){}sn[sb.dataset.i]=1;ss("bq_seen",JSON.stringify(sn));renderBets();return}
  var d=e.target.closest(".delbet");
- if(d){var b=bets();b.splice(+d.dataset.i,1);saveBets(b);renderBets();return}
+ if(d){if(e.detail===0&&confirm("Apagar esta aposta do registo?")){var b=bets();b.splice(+d.dataset.i,1);saveBets(b);renderBets()}return}
  var bm=e.target.closest(".betmult");
  if(bm){
   var sels=(window.__mult||{})[bm.dataset.k];if(!sels)return;
@@ -418,8 +445,16 @@ function renderN(){
  $("traL").innerHTML=L(N.filter(function(n){return re.test(n.title)}));
  $("focL").innerHTML=L(N.filter(function(n){return!re.test(n.title)}))}
 fetch("/api/news").then(function(r){return r.json()}).then(function(D){N=D;renderN()}).catch(function(){$("traL").innerHTML=$("focL").innerHTML='<div class="em">Não foi possível carregar as notícias.</div>'});
+function movePill(){var b=document.querySelector("nav button.on"),p=$("navPill");if(b&&p)p.style.transform="translateX("+(b.offsetLeft+b.offsetWidth/2-11)+"px)"}
 function go(s){var b=document.querySelector('nav button[data-s="'+s+'"]');if(!b)return;
- document.querySelectorAll("nav button,section").forEach(function(x){x.classList.remove("on")});b.classList.add("on");$(s).classList.add("on");ss("bq_tab",s)}
+ document.querySelectorAll("nav button,section").forEach(function(x){x.classList.remove("on")});b.classList.add("on");$(s).classList.add("on");ss("bq_tab",s);movePill()}
+window.addEventListener("resize",movePill);requestAnimationFrame(movePill);
+document.addEventListener("click",function(e){var b=e.target.closest(".chips button");if(!b)return;var c=b.parentElement;setTimeout(function(){c.scrollTo({left:b.offsetLeft-c.clientWidth/2+b.offsetWidth/2,behavior:"smooth"})},30)});
+var holdT=null,holdB=null;
+function holdEnd(){if(holdT)clearTimeout(holdT);holdT=null;if(holdB)holdB.classList.remove("holding");holdB=null}
+document.addEventListener("pointerdown",function(e){var d=e.target.closest(".delbet");if(!d)return;holdEnd();holdB=d;d.classList.add("holding");holdT=setTimeout(function(){var b=bets();b.splice(+d.dataset.i,1);saveBets(b);holdEnd();renderBets()},650)});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){document.addEventListener(ev,function(e){if(holdB&&e.target.closest&&e.target.closest(".delbet")===holdB)holdEnd()})});
+document.addEventListener("contextmenu",function(e){if(e.target.closest(".delbet"))e.preventDefault()});
 $("nav").onclick=function(e){var b=e.target.closest("button");if(b){go(b.dataset.s);window.scrollTo(0,0)}};
 var t0=sg("bq_tab");if(t0)go(t0);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
