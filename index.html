@@ -341,7 +341,7 @@ function loadM(){fetch("/api/matches").then(function(r){return r.json()}).then(f
  $("upd").textContent="atualizado às "+hr(new Date());
 }).catch(function(){$("resL").innerHTML=$("dicL").innerHTML='<div class="em">Não foi possível carregar os jogos.</div>'})}
 loadM();setInterval(loadM,120000);
-fetch("/api/next").then(function(r){return r.json()}).then(function(d){NX=d||{}}).catch(function(){});
+fetch("/api/next?v=6").then(function(r){return r.json()}).then(function(d){NX=d||{}}).catch(function(){});
 fetch("/api/standings").then(function(r){return r.json()}).then(function(D){
  S=D;Object.keys(S).forEach(function(k){(S[k].table||[]).forEach(function(r){["p","j","v","e","d","dg","pts"].forEach(function(f){r[f]=num(r[f])})})});
  var keys=["PPL","PL","PD","SA","BL1","FL1"].filter(function(k){return S[k]});
@@ -376,6 +376,52 @@ var Q="";
 $("q").oninput=function(){Q=this.value.trim().toLowerCase();renderJ();renderD()};
 var _flt=flt;
 flt=function(list,c){var r=_flt(list,c);if(!Q)return r;return r.filter(function(m){return m.home.toLowerCase().indexOf(Q)>-1||m.away.toLowerCase().indexOf(Q)>-1})};
+// O mesmo clube tem nomes diferentes nas fontes: a tabela diz "Amadora",
+// a taca diz "Estrela da Amadora", a Europa diz "Paris Saint Germain"
+// onde a tabela diz "PSG". Chave comum para casar os nomes.
+var TALIAS={"estrela da amadora":"amadora","estrela amadora":"amadora","paris saint germain":"psg","bayern munich":"bayern","bayern munchen":"bayern","borussia dortmund":"dortmund","borussia monchengladbach":"mgladbach","manchester united":"man united","manchester city":"man city","tottenham hotspur":"tottenham","brighton":"brighton hove","brighton and hove albion":"brighton hove","nottingham forest":"nottingham","newcastle united":"newcastle","atletico madrid":"atleti","atletico de madrid":"atleti","barcelona":"barca","athletic club":"athletic","athletic bilbao":"athletic","celta vigo":"celta","deportivo la coruna":"deportivo","racing santander":"santander","inter milan":"inter","internazionale":"inter","bayer leverkusen":"leverkusen","eintracht frankfurt":"frankfurt","werder bremen":"bremen","hamburger sv":"hsv","olympique marseille":"marseille","olympique lyonnais":"olympique lyon","rennes":"stade rennais","vitoria guimaraes":"vitoria","nacional":"cd nacional","estoril":"estoril praia","academico viseu":"acad viseu","academico de viseu":"acad viseu","maritimo":"maritimo"};
+function teamKey(s){
+ var k=String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+ if(TALIAS[k])return TALIAS[k];
+ k=k.split(" ").filter(function(w){return w&&!/^\d+$/.test(w)&&["fc","sc","cf","ac","cd","afc","as","ss","ssc","us","ud","sd","rc","rcd","ca","olympique","calcio"].indexOf(w)<0}).join(" ");
+ return TALIAS[k]||k;
+}
+function sameTeam(a,b){return teamKey(a)===teamKey(b)}
+// Ultimos jogos da pagina da equipa: resultados da liga da epoca
+// inteira (/api/next, com data) juntos aos de taca/europeias ja
+// terminados que vem na janela de /api/matches, ordenados por data,
+// ultimos 5. So apresentacao: a forca do modelo continua so de liga.
+// Sem pedidos novos a nenhuma API.
+function recentGames(n,fallback){
+ var base=((NX._recent&&NX._recent[n])||[]).map(function(g){
+  if(typeof g==="string"){var m2=g.match(/^(.+?) (\d+)–(\d+) (.+)$/);return m2?{utc:"",home:m2[1],away:m2[4],hs:+m2[2],as:+m2[3],comp:""}:null}
+  return g;
+ }).filter(Boolean);
+ if(!base.length)base=(fallback||[]).map(function(s){
+  var m2=String(s).match(/^(.+?) (\d+)–(\d+) (.+)$/);
+  return m2?{utc:"",home:m2[1],away:m2[4],hs:+m2[2],as:+m2[3],comp:""}:null;
+ }).filter(Boolean);
+ var extra=M.filter(function(m){
+  return m.status==="FINISHED"&&m.hs!=null&&m.as!=null&&ORD.indexOf(m.l)<0&&(sameTeam(m.home,n)||sameTeam(m.away,n));
+ }).map(function(m){return{utc:m.utc,home:m.home,away:m.away,hs:m.hs,as:m.as,comp:m.l||m.comp||""}});
+ var seen={},all=[];
+ base.concat(extra).forEach(function(g){
+  var key=teamKey(g.home)+"|"+teamKey(g.away)+"|"+g.hs+"-"+g.as+"|"+String(g.utc||"").slice(0,10);
+  if(seen[key])return;seen[key]=1;all.push(g);
+ });
+ // Com datas dos dois lados ordena por data. Sem data na liga (cache
+ // antiga ou rh/ra), o jogo de taca da janela e mais recente do que
+ // qualquer resultado de liga fora da janela, por isso entra antes
+ // dos sem data, mas depois de um resultado de liga da janela mais
+ // recente do que ele.
+ function dateOf(g){
+  if(g.utc)return Date.parse(g.utc);
+  var hit=M.filter(function(m){return m.status==="FINISHED"&&ORD.indexOf(m.l)>-1&&sameTeam(m.home,g.home)&&sameTeam(m.away,g.away)&&m.hs===g.hs&&m.as===g.as})[0];
+  return hit?Date.parse(hit.utc):0;
+ }
+ all.sort(function(a,b){return dateOf(b)-dateOf(a)});
+ return all.slice(0,5);
+}
 function teamPage(n){
  var ms=M.filter(function(m){return m.home===n||m.away===n});
  var fin=ms.filter(function(m){return m.status==="FINISHED"}).sort(function(a,b){return a.utc<b.utc?1:-1}),
@@ -385,13 +431,11 @@ function teamPage(n){
  var pos="";
  pos=posOf(n);
  var any=ms[0]||{};
- // Sem jogo na janela de 7 dias (ex. Bundesliga em pausa) nao ha rh/ra:
- // usar os ultimos jogos da epoca que /api/next traz em _recent.
- var recent=(any.home===n?any.rh:any.ra)||[];
- if(!recent.length&&NX._recent&&NX._recent[n])recent=NX._recent[n];
- var form=recent.slice(0,5).map(function(s){
-   var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);if(!m2)return "";
-   var gf=m2[1]===n?+m2[2]:+m2[3],ga=m2[1]===n?+m2[3]:+m2[2];
+ // Ultimos jogos: liga da epoca inteira (/api/next) + tacas/europeias
+ // terminadas da janela, por data. rh/ra so como reserva sem datas.
+ var recent=recentGames(n,(any.home===n?any.rh:any.ra)||[]);
+ var form=recent.map(function(g){
+   var gf=sameTeam(g.home,n)?g.hs:g.as,ga=sameTeam(g.home,n)?g.as:g.hs;
    return gf>ga?"V":gf<ga?"D":"E";
  }).join("");
  var inj=injNews(n);
@@ -614,15 +658,21 @@ function fm(s){return String(s||"").split("").map(function(c){return '<b class="
 function resultLines(a,team){
  if(!a||!a.length)return "";
  return a.map(function(s){
-  var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);
-  if(!m2)return '<div class="hw"><span>'+esc(s)+"</span></div>";
-  var home=m2[1],hs=+m2[2],as=+m2[3],away=m2[4];
-  var b=function(n){return n===team?"<b>"+esc(n)+"</b>":esc(n)};
-  var gf=home===team?hs:as,ga=home===team?as:hs;
+  var g=s;
+  if(typeof s==="string"){
+   var m2=s.match(/^(.+?) (\d+)–(\d+) (.+)$/);
+   if(!m2)return '<div class="hw"><span>'+esc(s)+"</span></div>";
+   g={home:m2[1],hs:+m2[2],as:+m2[3],away:m2[4],comp:""};
+  }
+  var home=g.home,hs=g.hs,as=g.as,away=g.away;
+  var b=function(n){return sameTeam(n,team)?"<b>"+esc(n)+"</b>":esc(n)};
+  var gf=sameTeam(home,team)?hs:as,ga=sameTeam(home,team)?as:hs;
   var r=gf>ga?"V":gf<ga?"D":"E";
   var bg=r==="V"?"#39ff88":r==="D"?"#ff5a4d":"#8aa196";
+  // Competicao so quando nao e a liga (taca/europeia), discreta.
+  var comp=g.comp&&ORD.indexOf(g.comp)<0?' <small style="color:#8aa196">· '+esc(g.comp)+"</small>":"";
   return '<div class="hw"><span>'+b(home)+" "+hs+"–"+as+" "+b(away)
-   +' <b style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;background:'+bg+';color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b></span></div>";
+   +' <b style="display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:5px;font-size:10px;background:'+bg+';color:'+(r==="D"?"#fff":"#04210f")+'">'+r+"</b>"+comp+"</span></div>";
  }).join("");
 }
 </script>
