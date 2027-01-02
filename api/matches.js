@@ -48,7 +48,9 @@ module.exports = async (req, res) => {
     try {
       const fresh = await Promise.race([
         refresh(cached.data),
-        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000)),
+        // 25s: com APIs lentas/429 a atualizacao passa dos 10s e a
+        // cache antiga ficava presa (Leeds-Everton TIMED horas depois).
+        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 25000)),
       ]);
       res.setHeader("Cache-Control", CC);
       res.end(JSON.stringify(hasProb(fresh) || !hasProb(cached.data) ? fresh : cached.data));
